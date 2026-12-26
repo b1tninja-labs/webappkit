@@ -58,7 +58,10 @@ Each has a recommendation. K1, K2 and K9 are settled; K3 to K8 and K10 are open.
   behind the gateway cannot keep a cookie of its own; `wsgigate/ROADMAP.md` P5 is the same question from the other
   side. Alternative: forward cookies whose names the application lists, never one with the `__Host-` prefix.
 
-- **K7, when the gateway's wire format is frozen.** `wsgigate` implements it a second time. Recommended: it is fixed,
+- **K7, when the gateway's wire format is frozen.** When this was written `wsgigate` was to implement it a second
+  time; since `wsgigate/ROADMAP.md` P2 was settled on 2026-12-26 it uses this kit's codec through the binding, so
+  the only peers are builds of this code, and the freeze now matters for running an old edge beside a new service.
+  Recommended, unchanged: it is fixed,
   with vectors, at the end of M3 and versioned from then; before that it may change freely and `wsgigate` does not
   start.
 
