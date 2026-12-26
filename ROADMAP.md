@@ -6,11 +6,11 @@ The obligation matrix is the table in [PLAN.md](PLAN.md). This file adds no rows
 
 Plan only, written 2026-12-25. Untiered and unsequenced. No `Cargo.toml`, no GitHub repository, no `projecthub`
 registry entry, no issue or board item: each needs the owner's word. `mxweb/ROADMAP.md` W13 settled that this is its
-own project. K1 and K2 were settled on 2026-12-26; the rest is open, and K9 was added that day.
+own project. K1, K2 and K9 (added that day) were settled on 2026-12-26; K3 to K8 are open.
 
 ## Owner decisions
 
-Each has a recommendation. K1 and K2 are settled; the rest are open.
+Each has a recommendation. K1, K2 and K9 are settled; K3 to K8 are open.
 
 - **K1, the name. Settled 2026-12-26: `webappkit`.** `webkit` and `appkit` are taken on crates.io and are the names of well-known unrelated products.
   Checked on 2026-12-25 with `python -m projecthub shells names` (crates.io, and PyPI in case of a binding later):
@@ -66,19 +66,21 @@ Each has a recommendation. K1 and K2 are settled; the rest are open.
   `projecthub` registry entry (with `sync` filing issues), and a GitHub repository? `mxweb`'s M2 is this project's
   M1 to M4, so it cannot follow `mxweb`.
 
-- **K9, a template engine.** Raised by the owner on 2026-12-26, with the thought that this is where Python behind
-  the gateway might earn its place. [docs/templates.md](docs/templates.md) has what was read. `idpkit`'s sign-in and
-  consent pages and `hostpanel`'s tenant pages need server-rendered HTML; `mxweb` barely does. Recommended: a small
-  first-party module behind a `template` feature, not before M4, with Jinja2's surface (`{{ }}`, `{% if %}`,
-  `{% for %}`, blocks, include) and Go `html/template`'s rule that the parser picks the escaping from the HTML
-  context and refuses what it cannot place; data is a value tree with no method calls, templates are files of the
-  program checked at start, and there is no `safe` filter. It would be like Jinja2 and not compatible with it.
-  Until then, functions that write HTML through a typed writer. Not recommended: reaching for Jinja2 through
-  `wsgigate` for these pages. Jinja2's escaping is off by default and is one function for every context *(web)*,
-  it and MarkupSafe are third-party, and the pages in question hold a password field. `wsgigate` stays what it
-  was planned as, a way to host an existing Python application, and K9 does not change it.
+- **K9, a template engine. Settled 2026-12-26: yes, first-party.** The owner raised it with the thought that this is
+  where Python behind the gateway might earn its place, and then chose the recommendation of
+  [docs/templates.md](docs/templates.md): a small module behind a `template` feature (`PLAN.md`, M7 and rows
+  `html.writer` and `tmpl.*`), with Jinja2's surface (`{{ }}`, `{% if %}`, `{% for %}`, blocks, include) and Go
+  `html/template`'s rule that the parser picks the escaping from the HTML context and refuses what it cannot place.
+  Data is a value tree with no method calls, templates are files of the program checked at start, and there is no
+  `safe` filter. It is like Jinja2 and not compatible with it. Pages are not rendered through Jinja2 in a Python
+  process; `wsgigate` stays a way to host an existing Python application. `idpkit`'s sign-in and consent pages and
+  `hostpanel`'s tenant pages are the first users. Left open within it (same document, "Open within K9"): files read
+  at start or compiled in, translation, and whether any non-HTML mode exists.
 
 ## Follow-ups that are not decisions
+
+- Before M7: the sections listed under "Not read" in `docs/templates.md`, the HTML tokenizer's states above all,
+  and Go's `html/template` design, which was read only as a package page by an agent.
 
 - Read before the rows that need them (`docs/sources.md`, "Not read"): RFC 6265 sections 4 and 5 and the document
   that defines the `__Host-` prefix; the WHATWG server-sent events text; W3C SRI on which octets are hashed; Fetch

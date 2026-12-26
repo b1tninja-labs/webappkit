@@ -5,7 +5,7 @@ protocol of our own were settled by the owner on 2026-12-26 (`ROADMAP.md`, K1 an
 the owner sequences the project in `D:\code\PORTFOLIO.md` (K8).
 
 `PLAN.md` holds the design and the obligations table, `docs/gateway-protocols.md` the comparison behind the gateway
-decision, `docs/sources.md` what was read, `docs/templates.md` what was read for K9 (a template engine, undecided), `ROADMAP.md` the owner decisions as prose. Do not add an `Id`/`Status`
+decision, `docs/sources.md` what was read, `docs/templates.md` the case for K9 (a first-party template module, settled), `ROADMAP.md` the owner decisions as prose. Do not add an `Id`/`Status`
 table to `ROADMAP.md`: the planning tools would read it as the matrix.
 
 - Never state an RFC, PEP or W3C section number or normative wording from memory: read it through `primarysource` and
@@ -16,6 +16,8 @@ table to `ROADMAP.md`: the planning tools would read it as the matrix.
   anything that needs it belongs to a separate host crate (`mxweb/ROADMAP.md` W11), not here.
 - The trusted context is never read from, or written to, an HTTP field. A change that would carry it in a header is a
   change to owner decision K2, not an implementation detail.
+- The template module chooses escaping in its parser and refuses what it cannot place. Do not add a `safe` filter,
+  method calls, macros, rendering from a run-time string, or Jinja2 compatibility: each is a change to K9.
 - A route without an access declaration must not compile or must not start. "Public" is written down, never assumed.
 - Never run a formatter or linter from `D:\code`. Stage named paths. Commit with the git-config identity and no AI
   trailer. `D:\code\AGENTS.md` still applies.

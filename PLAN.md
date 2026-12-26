@@ -66,7 +66,7 @@ rows below still say `-std` and `-cli` in their "Where" column, and those now re
 | core modules | always | `Request`, `Response`, `Context`, `Handler`, router, access, guards, cookies, session interface, JSON and event-stream helpers, bundle manifest and selection, gateway codec | none: bytes and values in, bytes and decisions out |
 | driver and gateway ends | `std` | the driver; gateway client and server over `UnixStream` and, for development on Windows, loopback TCP | sockets, threads, clock |
 | command line | `cli` | `bundle` (write and check a manifest), `serve` (serve a bundle, for milestones and demos) | files |
-| templates, only if K9 is answered yes | `template` | see `ROADMAP.md` K9 and `docs/templates.md`; no obligation row yet | none |
+| templates (K9, settled 2026-12-26) | `template` | a parser and renderer for a small Jinja2-like language whose escaping the parser chooses from the HTML context; the typed HTML writer it is built on is a core module | none: template text and a value tree in, octets out |
 
 Dependencies: `httpkit`, `jsoncore`, `cryptokit` (SHA-256 and SHA-384 for the manifest; the `Random` trait for
 tokens), all first-party. Nothing from crates.io. No `unsafe`.
@@ -221,6 +221,10 @@ Each ends in something that can be run and shown.
 | M4 | **Bundle** | `bundle` writes a manifest for a small fixture build; `serve` serves it with integrity attributes, immutable caching and a chosen variant; a file changed after `bundle` stops the server from starting; a path outside the manifest is 404 |
 | M5 | **JSON, event streams, per-account limits** | a handler takes and returns JSON under limits; an event stream stays open through the reverse proxy; an account past its limits is refused while another is not slowed |
 | M6 | **Hardening** | the gateway codec and the cookie parser are fuzzed with no panic; a redaction sweep finds no secret in any `Debug` output; the hosting adapter runs the M2 example inside another server |
+| M7 | **Templates** (K9) | an example serves a sign-in form and a page of hostile sample values from template files: every value arrives escaped for its place; a template with a placeholder in a script block, an unquoted attribute or an event handler stops the process at start with the file and line; the kit's own error pages use the same writer |
+
+M7 needs M2 and nothing after it, and is numbered last only because it was added last (2026-12-26). The typed HTML
+writer is the first half of it and can land with M2's error pages.
 
 M1 to M4 are `mxweb`'s M2. M3 fixes the gateway's wire format, which is what `wsgigate` waits for.
 
@@ -282,6 +286,15 @@ Asks for the owning projects' own sessions; nothing there is edited from here.
 | `acct.limits` | threat-model.md 6 | [ ] | core guards | to be written: an account past its request, concurrency or stream limit is refused, and a second account's latency does not change | 5 |
 | `redact.debug` | threat-model.md 9; requirement 8 | [ ] | core | to be written: a sweep over every public type's `Debug` output finds no cookie, token or content | 6 |
 | `err.no-echo` | requirement 8 | [ ] | core | to be written: no error response contains octets from the request | 2 |
+| `html.writer` | HTML Living Standard 13.3 ("escaping a string"), "Unquoted attribute value syntax" | [ ] | core | to be written: text and quoted attribute values come out escaped per the standard's steps; the writer has no way to emit an unquoted attribute or raw markup from a `str` | 2 |
+| `tmpl.parse` | `docs/templates.md`, "Recommendation" 1 | [ ] | `template` | to be written: the grammar is written down in this repository; each construct parses, and anything else is an error with file and line | 7 |
+| `tmpl.context` | HTML Living Standard 13.1.2.6, 4.12.1.3; `docs/templates.md` 4 | [ ] | `template` | to be written: a placeholder in text or a quoted attribute is accepted; one in `script`, `style`, an unquoted attribute, an event handler or a `style` attribute is refused at load; branches that end in different contexts are refused | 7 |
+| `tmpl.url` | `docs/templates.md` 4 | [ ] | `template` | to be written: a value in a URL attribute with a scheme outside the allow-list never reaches the output | 7 |
+| `tmpl.data` | `docs/templates.md` 2 | [ ] | `template` | to be written: a template reaches data by name and index only; there is no call, no method and no way from a value to a program object | 7 |
+| `tmpl.static` | `docs/templates.md` 3 | [ ] | `template` | to be written: no public function renders template source given at run time; a template that fails to parse stops the process at start | 7 |
+| `tmpl.trusted` | `docs/templates.md` 5 | [ ] | `template` | to be written: already-escaped markup is a type only code constructs; no template syntax produces it | 7 |
+| `tmpl.limits` | requirement 6 | [ ] | `template` | to be written: include and extends depth, loop iterations and output size are bounded, and exceeding one is an error, not a truncated page | 7 |
+| `tmpl.policy` | requirement 5; CSP Level 3 6.1.10 | [ ] | `template` | to be written: a templated response carries the kit's policies; a script element's nonce comes from the kit and cannot be written by a template | 7 |
 | `host.adapter` | mxweb architecture.md, "One mechanism: the gateway" | [ ] | example | to be written: the M2 example runs unchanged inside another Rust server through an adapter | 6 |
 
 Spec cells carry a section only where it was read and recorded in `docs/sources.md`. No test exists for any row:
@@ -290,8 +303,10 @@ this directory holds no code.
 ## Non-goals
 
 - TLS, HTTP/2, HTTP/3, WebSocket, `Upgrade`.
-- An ORM, form handling, server-side rendering of the browser application. A template engine is not planned either;
-  whether a small one becomes a feature is owner decision K9 (`docs/templates.md`), and no row here assumes it.
+- An ORM, form handling, server-side rendering of the browser application.
+- Jinja2 compatibility. The `template` feature (K9, M7) is like Jinja2 and will not run a Jinja2 template: no macros,
+  no method calls, no filters of the author's, no `safe`, no rendering a template received at run time, and HTML
+  only.
 - Compression at request time.
 - Being a reverse proxy or a general API gateway. The gateway here joins one application's own processes.
 - A session store, a sign-in flow, or an identity provider client: those are `mxweb`'s sign-in process.

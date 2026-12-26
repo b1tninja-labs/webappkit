@@ -1,6 +1,6 @@
 # Templates: is a Jinja2-like engine wanted, and is Python the way to get one?
 
-Written 2026-12-26 for owner decision K9 (`../ROADMAP.md`). Nothing here is decided. The owner's words that day:
+Written 2026-12-26 for owner decision K9 (`../ROADMAP.md`). **The owner accepted the recommendation below the same day:** a first-party module. The points under "Open within K9" remain open. The owner's words that day:
 "maybe consider even a jinja2 like template engine - but thats where i start to think that the ability to use python
 wsgi may be useful".
 
