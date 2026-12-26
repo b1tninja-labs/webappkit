@@ -1,7 +1,7 @@
 # webappkit: a web application kit over httpkit
 
-Plan written 2026-12-25. `webappkit` is a working name (free on crates.io that day; the choice is the owner's,
-`ROADMAP.md` K1). No code exists and nothing in this directory runs. Untiered and unsequenced in `PORTFOLIO.md`.
+Plan written 2026-12-25. The name `webappkit` was chosen by the owner on 2026-12-26 (`ROADMAP.md` K1; free on
+crates.io the day before, not reserved). No code exists and nothing in this directory runs. Untiered and unsequenced in `PORTFOLIO.md`.
 
 ## The idea
 
@@ -26,7 +26,7 @@ processes joined by this gateway; `mxweb/ROADMAP.md` W13 settled, the same day, 
 
 The first-class way to write an application on this kit is a Rust `Handler`, in process or behind the gateway: typed,
 in the same language as the guards, with no second implementation of anything. A Python application is possible
-through `wsgikit` (`D:\code\wsgikit`), which is a separate project, a process away, and nothing here or in `mxweb`
+through `wsgigate` (`D:\code\wsgigate`), which is a separate project, a process away, and nothing here or in `mxweb`
 depends on it. This kit does not grow a feature because Python wants it.
 
 ## Layering
@@ -54,15 +54,19 @@ kit:
 `conn` is in `httpkit`'s unreleased 0.2.0 tree; 0.1.0 on crates.io does not have it. Until 0.2.0 is released this
 kit depends on `httpkit` by path.
 
-### Planned crates
+### One crate, with features
 
-One workspace, as `httpkit` and `smbkit` are laid out. Names follow K1.
+One crate, `webappkit`, as the owner's rule for this portfolio has it (2026-12-26, applied to `idpkit` and
+`hostpanel` the same day): modules and Cargo features, and a separate crate only when another project needs a part
+alone or when what it links is a security property. An earlier draft of this plan listed three crates; the obligation
+rows below still say `-std` and `-cli` in their "Where" column, and those now read as the features of the same name.
 
-| Crate | Holds | I/O |
-|---|---|---|
-| core | `Request`, `Response`, `Context`, `Handler`, router, access, guards, cookies, session interface, JSON and event-stream helpers, bundle manifest and selection, gateway codec | none: bytes and values in, bytes and decisions out |
-| `-std` | the driver; gateway client and server over `UnixStream` and, for development on Windows, loopback TCP | sockets, threads, clock |
-| `-cli` | `bundle` (write and check a manifest), `serve` (serve a bundle, for milestones and demos) | files |
+| Part | Feature | Holds | I/O |
+|---|---|---|---|
+| core modules | always | `Request`, `Response`, `Context`, `Handler`, router, access, guards, cookies, session interface, JSON and event-stream helpers, bundle manifest and selection, gateway codec | none: bytes and values in, bytes and decisions out |
+| driver and gateway ends | `std` | the driver; gateway client and server over `UnixStream` and, for development on Windows, loopback TCP | sockets, threads, clock |
+| command line | `cli` | `bundle` (write and check a manifest), `serve` (serve a bundle, for milestones and demos) | files |
+| templates, only if K9 is answered yes | `template` | see `ROADMAP.md` K9 and `docs/templates.md`; no obligation row yet | none |
 
 Dependencies: `httpkit`, `jsoncore`, `cryptokit` (SHA-256 and SHA-384 for the manifest; the `Random` trait for
 tokens), all first-party. Nothing from crates.io. No `unsafe`.
@@ -218,7 +222,7 @@ Each ends in something that can be run and shown.
 | M5 | **JSON, event streams, per-account limits** | a handler takes and returns JSON under limits; an event stream stays open through the reverse proxy; an account past its limits is refused while another is not slowed |
 | M6 | **Hardening** | the gateway codec and the cookie parser are fuzzed with no panic; a redaction sweep finds no secret in any `Debug` output; the hosting adapter runs the M2 example inside another server |
 
-M1 to M4 are `mxweb`'s M2. M3 fixes the gateway's wire format, which is what `wsgikit` waits for.
+M1 to M4 are `mxweb`'s M2. M3 fixes the gateway's wire format, which is what `wsgigate` waits for.
 
 ## Waiting on other projects
 
@@ -286,11 +290,12 @@ this directory holds no code.
 ## Non-goals
 
 - TLS, HTTP/2, HTTP/3, WebSocket, `Upgrade`.
-- A template engine, an ORM, form handling, server-side rendering of the browser application.
+- An ORM, form handling, server-side rendering of the browser application. A template engine is not planned either;
+  whether a small one becomes a feature is owner decision K9 (`docs/templates.md`), and no row here assumes it.
 - Compression at request time.
 - Being a reverse proxy or a general API gateway. The gateway here joins one application's own processes.
 - A session store, a sign-in flow, or an identity provider client: those are `mxweb`'s sign-in process.
 - An async runtime. Threads and blocking sockets under limits (K5).
 - Plugins loaded into a process. Extension is a compiled-in `Handler` or another process behind the gateway.
-- Python. `wsgikit` is another project and speaks the gateway; this kit contains no Python and no interpreter.
+- Python. `wsgigate` is another project and speaks the gateway; this kit contains no Python and no interpreter.
 - Running a bundler. The kit reads a build; it does not make one.

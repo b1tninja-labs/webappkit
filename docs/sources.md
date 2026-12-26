@@ -29,7 +29,7 @@ re-read by the author, and quotations from them are as relayed.
 | RFC 10017, OAuth 2.0 for Browser-Based Applications (BCP) | mentions the `__Host-` prefix | a search snippet of section 6.1.3.2 only. The document that defines the prefix was **not located** in `primarysource` |
 | W3C Subresource Integrity (Recommendation, 2016-06-23; a newer level `sri-2` is a working draft) | `static.integrity` | section 3.1. **Not read:** section 3.3.1, which says what the digest is computed over |
 | W3C Fetch Metadata Request Headers (Working Draft, 2026-09-21) | `guard.fetch-site` | section 2.3. A working draft: it may change |
-| PEP 3333 | read for `wsgikit`; see `wsgikit/docs/sources.md` | sections 4.3, 5 to 5.8 |
+| PEP 3333 | read for `wsgigate`; see `wsgigate/docs/sources.md` | sections 4.3, 5 to 5.8 |
 
 ## Gateway protocols *(web)*
 
@@ -63,6 +63,17 @@ how nginx and gunicorn use it); the name "Ghostcat" for CVE-2020-1938.
 Not verified: the default length of the hash in Vite's and esbuild's file names (the pages show eight characters in
 examples); esbuild's default name patterns; whether Chrome itself ignores `103` over HTTP/1.1 (the page says "most
 browsers").
+
+## Templates (K9), read 2026-12-26
+
+Recorded with the argument in [templates.md](templates.md), which marks each statement. Through `primarysource`:
+the WHATWG HTML Living Standard as fetched 2026-12-14 (section 13.3 in part, "Unquoted attribute value syntax",
+sections 13.1.2.6 and 4.12.1.3); CSP Level 3 section 6.1.10 and Trusted Types section 4.2.1, both W3C Working Drafts.
+*(web)*, by a research agent: Jinja2's templates, API, sandbox and FAQ pages, its PyPI record and GitHub advisories;
+MarkupSafe's escaping page; Go's `html/template` package page; the crates.io records and documentation of
+minijinja, askama, tera, maud and handlebars; PortSwigger and OWASP on template injection and cross-site scripting;
+MDN on Content Security Policy and Trusted Types. First-party: `idpkit/PLAN.md` and `hostpanel/PLAN.md`, for which
+pages they serve.
 
 ## Names
 

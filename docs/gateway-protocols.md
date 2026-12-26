@@ -12,7 +12,7 @@ From `mxweb/docs/architecture.md` ("One mechanism: the gateway") and `mxweb/docs
 1. Carry one request in and one response out over a local socket, with the content of either streamed and bounded.
 2. Carry a **context** that the edge and the sign-in process established (account, origin, request id, access
    granted, deadline), in a place that nothing sent by the browser can reach. A handler never sees a cookie.
-3. Be small enough to implement twice (Rust for the kit, Python for `wsgikit`) with the same test vectors, and to
+3. Be small enough to implement twice (Rust for the kit, Python for `wsgigate`) with the same test vectors, and to
    fuzz.
 4. Let the service end refuse anything it does not understand, and let either end give up at a deadline.
 
@@ -72,13 +72,15 @@ edge).
 **C. HTTP/1.1 over the local socket, `httpkit` at both ends.** No new parser: `httpkit::client` and `httpkit::conn`
 exist. Context would be a reserved field that the edge strips from every inbound request and sets itself. It is the
 cheapest to build and the easiest to debug, and it rests the isolation between accounts on one strip step never being
-skipped. It also gives `wsgikit` an HTTP parser to write in Python, which is the larger and riskier half of that
+skipped. It also gives `wsgigate` an HTTP parser to write in Python, which is the larger and riskier half of that
 project.
 
 **D. SCGI, the uwsgi protocol, AJP.** SCGI does not specify its response and closes per request. The other two have
 no specification. Not considered further.
 
 ## Recommendation
+
+**Accepted by the owner on 2026-12-26** (`../ROADMAP.md`, K2): A, our own protocol.
 
 A. The property the threat model needs (requirement 1: the account is never a request parameter) should hold by the
 shape of the frames, not by a filter. The cost is a small codec, and both of its ends are ours.

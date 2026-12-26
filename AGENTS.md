@@ -1,11 +1,11 @@
 # Instructions for coding agents
 
-**Plan only. No code, no `Cargo.toml`, no runnable command in this directory.** `webappkit` is a working name
-(`ROADMAP.md`, K1). Do not scaffold a workspace until the owner sequences the project in `D:\code\PORTFOLIO.md` and
-answers K1 (name) and K2 (gateway protocol).
+**Plan only. No code, no `Cargo.toml`, no runnable command in this directory.** The name `webappkit` and a gateway
+protocol of our own were settled by the owner on 2026-12-26 (`ROADMAP.md`, K1 and K2). Do not scaffold a crate until
+the owner sequences the project in `D:\code\PORTFOLIO.md` (K8).
 
 `PLAN.md` holds the design and the obligations table, `docs/gateway-protocols.md` the comparison behind the gateway
-decision, `docs/sources.md` what was read, `ROADMAP.md` the open owner decisions as prose. Do not add an `Id`/`Status`
+decision, `docs/sources.md` what was read, `docs/templates.md` what was read for K9 (a template engine, undecided), `ROADMAP.md` the owner decisions as prose. Do not add an `Id`/`Status`
 table to `ROADMAP.md`: the planning tools would read it as the matrix.
 
 - Never state an RFC, PEP or W3C section number or normative wording from memory: read it through `primarysource` and

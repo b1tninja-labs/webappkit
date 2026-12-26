@@ -6,13 +6,13 @@ The obligation matrix is the table in [PLAN.md](PLAN.md). This file adds no rows
 
 Plan only, written 2026-12-25. Untiered and unsequenced. No `Cargo.toml`, no GitHub repository, no `projecthub`
 registry entry, no issue or board item: each needs the owner's word. `mxweb/ROADMAP.md` W13 settled that this is its
-own project; everything below is open.
+own project. K1 and K2 were settled on 2026-12-26; the rest is open, and K9 was added that day.
 
 ## Owner decisions
 
-Each has a recommendation; none is taken.
+Each has a recommendation. K1 and K2 are settled; the rest are open.
 
-- **K1, the name.** `webkit` and `appkit` are taken on crates.io and are the names of well-known unrelated products.
+- **K1, the name. Settled 2026-12-26: `webappkit`.** `webkit` and `appkit` are taken on crates.io and are the names of well-known unrelated products.
   Checked on 2026-12-25 with `python -m projecthub shells names` (crates.io, and PyPI in case of a binding later):
 
   | Name | crates.io | PyPI | Reads as |
@@ -25,11 +25,11 @@ Each has a recommendation; none is taken.
   | `sitekit` | free | free; near `site-kit` | generic |
   | `gatekit`, `edgekit` | free | **taken** | not offered |
 
-  Recommended: `webappkit`, for being literal; `handlerkit` second. The directory is `D:\code\webappkit` only so that
-  it has a name. Free is not reserved, and nothing was checked on GitHub.
+  The owner chose `webappkit`. Free is not reserved: nothing is registered on crates.io, nothing was checked on
+  GitHub, and registering either needs the owner's word.
 
-- **K2, the gateway protocol.** Recommended: our own, with the trusted context as its own frame
-  ([docs/gateway-protocols.md](docs/gateway-protocols.md)). Alternatives: FastCGI, which has a citable document and
+- **K2, the gateway protocol. Settled 2026-12-26: our own**, with the trusted context as its own frame
+  ([docs/gateway-protocols.md](docs/gateway-protocols.md), option A). The alternatives set aside: FastCGI, which has a citable document and
   existing peers but one namespace for what the browser sent and what the edge asserts; or HTTP/1.1 over the local
   socket with `httpkit` at both ends, which is the least code and rests account isolation on a header being stripped
   every time.
@@ -55,16 +55,28 @@ Each has a recommendation; none is taken.
 
 - **K6, what the edge forwards.** Recommended: never `Cookie` or `Authorization`; a handler and a gateway peer get
   the context instead. This is the architecture's "a handler never sees a cookie". The cost is that an application
-  behind the gateway cannot keep a cookie of its own; `wsgikit/ROADMAP.md` P5 is the same question from the other
+  behind the gateway cannot keep a cookie of its own; `wsgigate/ROADMAP.md` P5 is the same question from the other
   side. Alternative: forward cookies whose names the application lists, never one with the `__Host-` prefix.
 
-- **K7, when the gateway's wire format is frozen.** `wsgikit` implements it a second time. Recommended: it is fixed,
-  with vectors, at the end of M3 and versioned from then; before that it may change freely and `wsgikit` does not
+- **K7, when the gateway's wire format is frozen.** `wsgigate` implements it a second time. Recommended: it is fixed,
+  with vectors, at the end of M3 and versioned from then; before that it may change freely and `wsgigate` does not
   start.
 
 - **K8, sequencing.** `PORTFOLIO.md` has this untiered and unsequenced. Does it get a tier and a wave, a
   `projecthub` registry entry (with `sync` filing issues), and a GitHub repository? `mxweb`'s M2 is this project's
   M1 to M4, so it cannot follow `mxweb`.
+
+- **K9, a template engine.** Raised by the owner on 2026-12-26, with the thought that this is where Python behind
+  the gateway might earn its place. [docs/templates.md](docs/templates.md) has what was read. `idpkit`'s sign-in and
+  consent pages and `hostpanel`'s tenant pages need server-rendered HTML; `mxweb` barely does. Recommended: a small
+  first-party module behind a `template` feature, not before M4, with Jinja2's surface (`{{ }}`, `{% if %}`,
+  `{% for %}`, blocks, include) and Go `html/template`'s rule that the parser picks the escaping from the HTML
+  context and refuses what it cannot place; data is a value tree with no method calls, templates are files of the
+  program checked at start, and there is no `safe` filter. It would be like Jinja2 and not compatible with it.
+  Until then, functions that write HTML through a typed writer. Not recommended: reaching for Jinja2 through
+  `wsgigate` for these pages. Jinja2's escaping is off by default and is one function for every context *(web)*,
+  it and MarkupSafe are third-party, and the pages in question hold a password field. `wsgigate` stays what it
+  was planned as, a way to host an existing Python application, and K9 does not change it.
 
 ## Follow-ups that are not decisions
 
