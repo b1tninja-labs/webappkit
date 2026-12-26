@@ -66,10 +66,13 @@ rows below still say `-std` and `-cli` in their "Where" column, and those now re
 | core modules | always | `Request`, `Response`, `Context`, `Handler`, router, access, guards, cookies, session interface, JSON and event-stream helpers, bundle manifest and selection, gateway codec | none: bytes and values in, bytes and decisions out |
 | driver and gateway ends | `std` | the driver; gateway client and server over `UnixStream` and, for development on Windows, loopback TCP | sockets, threads, clock |
 | command line | `cli` | `bundle` (write and check a manifest), `serve` (serve a bundle, for milestones and demos) | files |
-| templates (K9, settled 2026-12-26) | `template` | a parser and renderer for a small Jinja2-like language whose escaping the parser chooses from the HTML context; the typed HTML writer it is built on is a core module | none: template text and a value tree in, octets out |
+| templates (K9, settled 2026-12-26) | `template` | `render(name, data)`: sends a template name and a JSON value tree to the render peer (Python, real Jinja2) over the gateway and returns the octets; later, optionally, an in-process Jinja2-compatible engine behind the same call (K10) | through the gateway client |
+| Python binding | a separate crate, `py/`, as `isotpkit` has | the gateway codec and server end for Python, built with PyO3 and maturin as an `abi3` wheel; the only place PyO3's `unsafe` lives | none of its own |
 
-Dependencies: `httpkit`, `jsoncore`, `cryptokit` (SHA-256 and SHA-384 for the manifest; the `Random` trait for
-tokens), all first-party. Nothing from crates.io. No `unsafe`.
+Dependencies of the crate: `httpkit`, `jsoncore`, `cryptokit` (SHA-256 and SHA-384 for the manifest; the `Random`
+trait for tokens), all first-party. Nothing from crates.io. No `unsafe`. The binding crate is the exception the
+portfolio already makes elsewhere: it depends on PyO3 and is built by maturin, and nothing in the kit depends on it.
+Rendering through the render peer adds Python, Jinja2 and MarkupSafe at run time for the applications that use it.
 
 ## The handler contract
 
@@ -221,10 +224,11 @@ Each ends in something that can be run and shown.
 | M4 | **Bundle** | `bundle` writes a manifest for a small fixture build; `serve` serves it with integrity attributes, immutable caching and a chosen variant; a file changed after `bundle` stops the server from starting; a path outside the manifest is 404 |
 | M5 | **JSON, event streams, per-account limits** | a handler takes and returns JSON under limits; an event stream stays open through the reverse proxy; an account past its limits is refused while another is not slowed |
 | M6 | **Hardening** | the gateway codec and the cookie parser are fuzzed with no panic; a redaction sweep finds no secret in any `Debug` output; the hosting adapter runs the M2 example inside another server |
-| M7 | **Templates** (K9) | an example serves a sign-in form and a page of hostile sample values from template files: every value arrives escaped for its place; a template with a placeholder in a script block, an unquoted attribute or an event handler stops the process at start with the file and line; the kit's own error pages use the same writer |
+| M7 | **Templates, by Jinja2** (K9) | the binding builds as a wheel and a Python process answers a gateway exchange using the Rust codec; an example Rust handler renders a sign-in form and a page of hostile sample values through the render peer from ordinary Jinja2 template files, macros and inheritance included; every value arrives escaped because autoescaping is on; an undefined name is an error; the render peer runs with no network |
+| M8 | **A Jinja2-compatible engine in Rust** (K10, optional) | one Python test process renders a corpus through Jinja2 and through the Rust engine and reports every difference; the example of M7 runs with no Python installed |
 
-M7 needs M2 and nothing after it, and is numbered last only because it was added last (2026-12-26). The typed HTML
-writer is the first half of it and can land with M2's error pages.
+M7 needs M3 (the gateway) and nothing after it. The typed HTML writer (`html.writer`) is separate from both and can
+land with M2's error pages.
 
 M1 to M4 are `mxweb`'s M2. M3 fixes the gateway's wire format, which is what `wsgigate` waits for.
 
@@ -287,14 +291,16 @@ Asks for the owning projects' own sessions; nothing there is edited from here.
 | `redact.debug` | threat-model.md 9; requirement 8 | [ ] | core | to be written: a sweep over every public type's `Debug` output finds no cookie, token or content | 6 |
 | `err.no-echo` | requirement 8 | [ ] | core | to be written: no error response contains octets from the request | 2 |
 | `html.writer` | HTML Living Standard 13.3 ("escaping a string"), "Unquoted attribute value syntax" | [ ] | core | to be written: text and quoted attribute values come out escaped per the standard's steps; the writer has no way to emit an unquoted attribute or raw markup from a `str` | 2 |
-| `tmpl.parse` | `docs/templates.md`, "Recommendation" 1 | [ ] | `template` | to be written: the grammar is written down in this repository; each construct parses, and anything else is an error with file and line | 7 |
-| `tmpl.context` | HTML Living Standard 13.1.2.6, 4.12.1.3; `docs/templates.md` 4 | [ ] | `template` | to be written: a placeholder in text or a quoted attribute is accepted; one in `script`, `style`, an unquoted attribute, an event handler or a `style` attribute is refused at load; branches that end in different contexts are refused | 7 |
-| `tmpl.url` | `docs/templates.md` 4 | [ ] | `template` | to be written: a value in a URL attribute with a scheme outside the allow-list never reaches the output | 7 |
-| `tmpl.data` | `docs/templates.md` 2 | [ ] | `template` | to be written: a template reaches data by name and index only; there is no call, no method and no way from a value to a program object | 7 |
-| `tmpl.static` | `docs/templates.md` 3 | [ ] | `template` | to be written: no public function renders template source given at run time; a template that fails to parse stops the process at start | 7 |
-| `tmpl.trusted` | `docs/templates.md` 5 | [ ] | `template` | to be written: already-escaped markup is a type only code constructs; no template syntax produces it | 7 |
-| `tmpl.limits` | requirement 6 | [ ] | `template` | to be written: include and extends depth, loop iterations and output size are bounded, and exceeding one is an error, not a truncated page | 7 |
-| `tmpl.policy` | requirement 5; CSP Level 3 6.1.10 | [ ] | `template` | to be written: a templated response carries the kit's policies; a script element's nonce comes from the kit and cannot be written by a template | 7 |
+| `py.binding` | `isotpkit`'s `py/` layout; K9 | [ ] | `py/` | to be written: the wheel builds as `abi3`; the kit's crate still forbids `unsafe`; the Python end passes the same gateway vectors as the Rust end because it is the same code | 7 |
+| `tmpl.iface` | `docs/templates.md`, "What was decided" | [ ] | `template` | to be written: a handler calls `render(name, data)` and does not know which engine answers | 7 |
+| `tmpl.jinja` | Jinja2's documentation *(web)* | [ ] | render peer | to be written: a template using macros, inheritance, include, filters and whitespace control renders exactly as Jinja2 renders it, because Jinja2 renders it; the versions of Jinja2 and MarkupSafe are pinned | 7 |
+| `tmpl.autoescape` | Jinja2 API page *(web)* | [ ] | render peer | to be written: the environment is made with autoescaping on for every template; a hostile value in text and in a quoted attribute arrives escaped | 7 |
+| `tmpl.strict` | Jinja2 API page, to be read | [ ] | render peer | to be written: an undefined name fails the render; it is not an empty string | 7 |
+| `tmpl.static` | PortSwigger and OWASP on template injection *(web)* | [ ] | render peer | to be written: templates load only from the program's directory; no code path gives request data to `from_string`; data arrives as JSON and no program object reaches a template | 7 |
+| `tmpl.confine` | threat-model.md, confinement | [ ] | render peer | to be written: the render peer has no network and no secret, reads templates read-only, and is sent only the data to show, never the context's session | 7 |
+| `tmpl.limits` | requirement 6 | [ ] | `template` | to be written: a render that does not answer by the deadline, or answers over the size limit, costs one error page | 7 |
+| `tmpl.policy` | requirement 5; CSP Level 3 6.1.10 | [ ] | `template` | to be written: a rendered response carries the kit's policies; the script nonce is made by the kit and passed in as data | 7 |
+| `tmpl.native` | K10 | [ ] | `template` | to be written: every template of the corpus renders to the same octets through Jinja2 and through the Rust engine, or the difference is listed | 8 |
 | `host.adapter` | mxweb architecture.md, "One mechanism: the gateway" | [ ] | example | to be written: the M2 example runs unchanged inside another Rust server through an adapter | 6 |
 
 Spec cells carry a section only where it was read and recorded in `docs/sources.md`. No test exists for any row:
@@ -304,9 +310,8 @@ this directory holds no code.
 
 - TLS, HTTP/2, HTTP/3, WebSocket, `Upgrade`.
 - An ORM, form handling, server-side rendering of the browser application.
-- Jinja2 compatibility. The `template` feature (K9, M7) is like Jinja2 and will not run a Jinja2 template: no macros,
-  no method calls, no filters of the author's, no `safe`, no rendering a template received at run time, and HTML
-  only.
+- A template language of our own. Templates are Jinja2 templates (K9): rendered by Jinja2 itself, or later by an
+  engine that is tested against it (K10). A subset or a look-alike was proposed and rejected by the owner.
 - Compression at request time.
 - Being a reverse proxy or a general API gateway. The gateway here joins one application's own processes.
 - A session store, a sign-in flow, or an identity provider client: those are `mxweb`'s sign-in process.

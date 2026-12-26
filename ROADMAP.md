@@ -6,11 +6,11 @@ The obligation matrix is the table in [PLAN.md](PLAN.md). This file adds no rows
 
 Plan only, written 2026-12-25. Untiered and unsequenced. No `Cargo.toml`, no GitHub repository, no `projecthub`
 registry entry, no issue or board item: each needs the owner's word. `mxweb/ROADMAP.md` W13 settled that this is its
-own project. K1, K2 and K9 (added that day) were settled on 2026-12-26; K3 to K8 are open.
+own project. K1, K2 and K9 (added that day) were settled on 2026-12-26; K3 to K8 and K10 are open.
 
 ## Owner decisions
 
-Each has a recommendation. K1, K2 and K9 are settled; K3 to K8 are open.
+Each has a recommendation. K1, K2 and K9 are settled; K3 to K8 and K10 are open.
 
 - **K1, the name. Settled 2026-12-26: `webappkit`.** `webkit` and `appkit` are taken on crates.io and are the names of well-known unrelated products.
   Checked on 2026-12-25 with `python -m projecthub shells names` (crates.io, and PyPI in case of a binding later):
@@ -66,21 +66,25 @@ Each has a recommendation. K1, K2 and K9 are settled; K3 to K8 are open.
   `projecthub` registry entry (with `sync` filing issues), and a GitHub repository? `mxweb`'s M2 is this project's
   M1 to M4, so it cannot follow `mxweb`.
 
-- **K9, a template engine. Settled 2026-12-26: yes, first-party.** The owner raised it with the thought that this is
-  where Python behind the gateway might earn its place, and then chose the recommendation of
-  [docs/templates.md](docs/templates.md): a small module behind a `template` feature (`PLAN.md`, M7 and rows
-  `html.writer` and `tmpl.*`), with Jinja2's surface (`{{ }}`, `{% if %}`, `{% for %}`, blocks, include) and Go
-  `html/template`'s rule that the parser picks the escaping from the HTML context and refuses what it cannot place.
-  Data is a value tree with no method calls, templates are files of the program checked at start, and there is no
-  `safe` filter. It is like Jinja2 and not compatible with it. Pages are not rendered through Jinja2 in a Python
-  process; `wsgigate` stays a way to host an existing Python application. `idpkit`'s sign-in and consent pages and
-  `hostpanel`'s tenant pages are the first users. Left open within it (same document, "Open within K9"): files read
-  at start or compiled in, translation, and whether any non-HTML mode exists.
+- **K9, templates. Settled 2026-12-26: Jinja2, not a look-alike.** The owner first accepted a small first-party
+  engine with Jinja2's surface and then rejected it the same day, asking for Jinja2 compatibility or
+  Jinja2 itself, and adding "remember we have the ability to make python bindings as well". So
+  ([docs/templates.md](docs/templates.md), "What was decided"): a Rust handler calls `render(name, data)`, and a
+  render peer, a confined Python process holding real Jinja2 with autoescaping on, answers over the gateway. The
+  Python end uses the kit's Rust gateway codec through a PyO3 binding crate (`py/`, as `isotpkit` does), so the
+  codec exists once. `PLAN.md` M7 and rows `py.binding`, `tmpl.*`. This makes Python, Jinja2 and MarkupSafe run-time
+  dependencies of an application that renders pages this way.
+
+- **K10, a Jinja2-compatible engine in Rust.** Open. It would sit behind the same `render` call and let an
+  application drop Python. Compatibility would be measured, not claimed: one Python test process renders a corpus
+  through Jinja2 and through the Rust engine by way of the binding and compares octets. Recommended: decide after
+  M7, when the templates the applications really ship exist and show how much of Jinja2 they use; the engine is a
+  large piece of work (`docs/templates.md`, Stage 2) and M7 does not wait for it.
 
 ## Follow-ups that are not decisions
 
-- Before M7: the sections listed under "Not read" in `docs/templates.md`, the HTML tokenizer's states above all,
-  and Go's `html/template` design, which was read only as a package page by an agent.
+- Before M7: Jinja2's API page read directly (the environment's options, strict undefined, the loader), PyO3's and
+  maturin's current documentation, and how `isotpkit` and `fakeprint-python` lay out and test their bindings.
 
 - Read before the rows that need them (`docs/sources.md`, "Not read"): RFC 6265 sections 4 and 5 and the document
   that defines the `__Host-` prefix; the WHATWG server-sent events text; W3C SRI on which octets are hashed; Fetch

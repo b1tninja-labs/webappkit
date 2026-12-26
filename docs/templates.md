@@ -1,6 +1,6 @@
 # Templates: is a Jinja2-like engine wanted, and is Python the way to get one?
 
-Written 2026-12-26 for owner decision K9 (`../ROADMAP.md`). **The owner accepted the recommendation below the same day:** a first-party module. The points under "Open within K9" remain open. The owner's words that day:
+Written 2026-12-26 for owner decision K9 (`../ROADMAP.md`). **The owner first accepted, then the same day rejected, a Jinja2 look-alike**, asking for Jinja2 compatibility or Jinja2 itself, and added: "remember we have the ability to make python bindings as well". The section "What was decided" below is the plan now; the sections before it are what was read and still stand as fact, but their argument for a subset was not accepted. The owner's words that day:
 "maybe consider even a jinja2 like template engine - but thats where i start to think that the ability to use python
 wsgi may be useful".
 
@@ -107,45 +107,62 @@ It is a poor answer to "we need templates":
 It is the right answer to a different request: "run this existing Flask or Django application, with its templates,
 behind our edge". That is `wsgigate`'s plan already, and K9 does not change it.
 
-## Recommendation
+## What was decided
 
-**B, as a feature of the one crate (`template`), not before M4, and deliberately not Jinja2-compatible.** A until
-then: the kit's own error pages are a typed writer, which B is built on in any case.
+**Templates are Jinja2 templates.** Not a subset, not a look-alike. Two ways to have that, in this order:
 
-What "Jinja2-like" would mean, and stop at:
+**Stage 1: Jinja2 itself, in a Python process behind the gateway.** It is the only thing that is Jinja2-compatible
+by definition, since the language has no specification to be compatible with.
 
-1. **The surface**: `{{ value }}`, `{% if %}`, `{% for %}`, `{% extends %}` with `{% block %}`, `{% include %}`,
-   `{# #}`. Familiar to anyone who has written Jinja2 or Django templates.
-2. **Data is a value tree** (`jsoncore`'s), reached by name and index. No method calls, no attribute walk into
-   program objects, no arithmetic beyond comparison, no macros, no user-defined filters at first. That removes the
-   class of fault both Jinja2 sandbox advisories belong to.
-3. **Templates are files of the program**, named in the manifest or compiled in, parsed and checked when the process
-   starts. No API renders a template from a string received at run time. A template that does not parse, or that
-   has a placeholder in a place the engine cannot name, stops the process from starting.
-4. **Escaping is the parser's**, from the HTML context, as in Go. First version: text and quoted attribute values
-   are escaped; URL attributes take an allow-list of schemes; a placeholder in an unquoted attribute, an event
-   handler attribute, a `style` attribute, or inside `script` or `style` is **refused**. Data for a script goes in a
-   quoted `data-` attribute and is read by the script, which a nonce-based policy already pushes towards.
-5. **No `safe` filter.** Markup that is already HTML is a distinct Rust type that only code can construct.
-6. **The kit's response policy stays on** every templated page; the nonce for a script element is supplied by the
-   kit, not written by the author.
+- A Rust handler calls `render(name, data)`. The kit sends the template's name and a JSON value tree to a **render
+  peer**, a small Python process that holds a Jinja2 environment over the program's template directory, and gets
+  octets back. It is an ordinary gateway exchange with a JSON body, not a new frame type. Handlers, guards, sessions
+  and the context stay in Rust; the render peer is given only the data to show.
+- The same Python end hosts a whole WSGI application when that is what is wanted (`wsgigate`); that application
+  uses Jinja2 directly.
+- **The Python end's gateway codec is the kit's Rust codec, through a binding**, not a second implementation. The
+  portfolio already builds these with PyO3 and maturin (`isotpkit` keeps its binding in `py/` so the crate itself
+  stays without `unsafe`; `fakeprint-python` builds an `abi3` wheel). One codec, one set of vectors, and the frame
+  rules cannot drift between two languages. The binding crate is separate from the kit's crate for the reason
+  `isotpkit` gives: the PyO3 macros cannot live under `forbid(unsafe_code)`.
+- What still holds from the sections above, as configuration of real Jinja2 and not as a different language:
+  autoescaping is switched **on** for every template when the environment is made (it is off by default *(web)*);
+  templates are files of the program and no request data is ever passed to `from_string`; data crosses as JSON, so
+  a template sees dicts, lists, strings and numbers and never a program object; an undefined name is an error and
+  not an empty string (Jinja2 has a strict undefined; its API page is to be read for the exact name); the kit's
+  response policy and nonce are applied by the Rust side to whatever comes back.
+- Jinja2's escaping is still one function for every context. Authors use `tojson`, `urlencode` and quoted
+  attributes as Jinja2's documentation says, and the kit's Content-Security-Policy is the second line. A load-time
+  check that flags a `{{ }}` inside a script block or an unquoted attribute can be added as a lint over the same
+  templates without changing what they mean.
+- The cost, said plainly: Python, Jinja2 and MarkupSafe become run-time dependencies of any application that
+  renders a page this way, `idpkit`'s sign-in page included, and a wheel has to be built per platform. The render
+  peer is confined like any other process of the application: no network, no secrets, read-only templates.
 
-What it costs: an HTML tokenizer faithful enough to know the context at each placeholder is the hard part, and the
-WHATWG tokenizer is large. The first version can refuse what it does not understand (item 4), which keeps the
-tracker small and makes the failure a refusal at start, never a wrong escape.
+**Stage 2, optional and later: a first-party engine in Rust that is Jinja2-compatible, measured against Jinja2.**
 
-What is given up: existing Jinja2 templates do not run, and people who know Jinja2 will reach for `|safe`, macros
-and `{{ user.name.title() }}` and not find them. That should be said in the first paragraph of its documentation.
+- Same `render(name, data)` interface, so an application moves from the render peer to the in-process engine by
+  configuration and Python drops out of its run-time.
+- "Compatible" has a test, not a claim: the binding lets one Python test process render every template in a corpus
+  through both Jinja2 and the Rust engine and compare octets. The corpus is Jinja2's own test suite and
+  documentation examples plus every template the portfolio's applications ship. A difference is a bug in the Rust
+  engine or a documented, listed deviation.
+- Because data is JSON, the Python surface to imitate is bounded: the methods of `dict`, `list` and `str` that
+  templates call, Python's truthiness, slicing and string formatting, not arbitrary objects. That is still large:
+  about 50 filters and 30 tests, macros, `call`, inheritance with `super()`, import, whitespace control *(web)*.
+- minijinja shows a Jinja2-like engine in Rust needs no dependency *(web)*; how complete its compatibility is was
+  not confirmed, and the portfolio would write its own in any case.
+- It is not started until Stage 1 is serving pages, and whether it is ever built is K10.
 
 ## Open within K9
 
-- Whether the first user (`idpkit`'s sign-in page) is better served by A alone. Two or three pages do not need a
-  template language; a tenant-editable page in `hostpanel` does.
-- Whether templates are read from files at start or compiled in. Compiling in without a procedural macro means a
-  build step; reading at start with a check is simpler and is what item 3 assumes.
-- Translation. Jinja2 does it through an extension *(web)*; nothing here plans it.
-- Whether a non-HTML mode exists at all (plain-text mail bodies). An HTML-only engine cannot be misused for another
-  format; a general one brings Jinja2's "off by default" problem back.
+- Where the render peer's Python lives: recommended in `wsgigate`'s repository, which already has the Python end of
+  the gateway, as a second entry point beside the WSGI runner.
+- Whether an application may also keep templates out of Python's reach entirely by writing its two or three pages
+  with the typed HTML writer (`html.writer`). Recommended: yes; `render` is for pages someone will want to edit.
+- Translation: Jinja2 does it through an extension *(web)*; whether it is enabled is not planned.
+- Pinning: which Jinja2 and MarkupSafe versions, and whether MarkupSafe's optional compiled speedups are allowed or
+  the pure Python path is required. Not read.
 
 ## Not read
 
