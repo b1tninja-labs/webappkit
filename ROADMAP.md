@@ -75,9 +75,10 @@ Each has a recommendation. K1, K2 and K9 are settled; K3 to K8 and K10 are open.
   codec exists once. `PLAN.md` M7 and rows `py.binding`, `tmpl.*`. This makes Python, Jinja2 and MarkupSafe run-time
   dependencies of an application that renders pages this way.
 
-- **K10, a Jinja2-compatible engine in Rust.** Open. It would sit behind the same `render` call and let an
+- **K10, a Jinja2-compatible engine in Rust.** Deferred by the owner on 2026-12-26: "Decide after M7". Not to be
+  started or designed before then. It would sit behind the same `render` call and let an
   application drop Python. Compatibility would be measured, not claimed: one Python test process renders a corpus
-  through Jinja2 and through the Rust engine by way of the binding and compares octets. Recommended: decide after
+  through Jinja2 and through the Rust engine by way of the binding and compares octets. The question comes back after
   M7, when the templates the applications really ship exist and show how much of Jinja2 they use; the engine is a
   large piece of work (`docs/templates.md`, Stage 2) and M7 does not wait for it.
 
