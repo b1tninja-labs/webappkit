@@ -4,7 +4,7 @@ The obligation matrix is the table in [PLAN.md](PLAN.md). This file adds no rows
 
 ## State
 
-Plan only, written 2026-12-25. Tier 3, Wave 5 since 2026-12-27, with a private GitHub repository,
+Plan only, written 2026-12-25. Tier 3, Wave 5 since 2026-12-27, with a public GitHub repository,
 `b1tninja-labs/webappkit`, created that day (K8). No `Cargo.toml`, no `projecthub`
 registry entry, no issue or board item: each needs the owner's word. `mxweb/ROADMAP.md` W13 settled that this is its
 own project. K1, K2 and K9 (added that day) were settled on 2026-12-26, and K3 to K7 on 2026-12-27. K8 was settled later that day
@@ -73,7 +73,7 @@ to accept; the owner answered it separately the same day. K10 stays deferred, as
 - **K8, sequencing. Settled 2026-12-27.** The owner said "sequence both projects and create the github repos".
   `PORTFOLIO.md` sections 4, 6 and 7 now place this at Tier 3, Wave 5, before `wsgigate`; the tier and wave were my
   pick, by the precedent of `smbkit`, and are open to ratification. The repository is `b1tninja-labs/webappkit`,
-  private (my choice; making it public is the owner's). `mxweb`'s M2 is this project's M1 to M4, so `mxweb` waits
+  created private and made public the same day at the owner's word ("Make them public"). `mxweb`'s M2 is this project's M1 to M4, so `mxweb` waits
   on it. Not asked and not done: a `projecthub` registry entry (with `sync` filing issues) and board items.
   Sequencing is not a start: no crate is scaffolded until the owner says to begin, and the name is not registered
   on crates.io.
