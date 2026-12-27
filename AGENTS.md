@@ -1,8 +1,8 @@
 # Instructions for coding agents
 
 **Plan only. No code, no `Cargo.toml`, no runnable command in this directory.** The name `webappkit` and a gateway
-protocol of our own were settled by the owner on 2026-12-26 (`ROADMAP.md`, K1 and K2). Do not scaffold a crate until
-the owner sequences the project in `D:\code\PORTFOLIO.md` (K8).
+protocol of our own were settled by the owner on 2026-12-26 (`ROADMAP.md`, K1 and K2). The project is Tier 3, Wave 5 in
+`D:\code\PORTFOLIO.md` (K8, 2026-12-27). Do not scaffold a crate until the owner says to start it.
 
 `PLAN.md` holds the design and the obligations table, `docs/gateway-protocols.md` the comparison behind the gateway
 decision, `docs/sources.md` what was read, `docs/templates.md` K9 (templates are Jinja2 templates, settled) and K10, `ROADMAP.md` the owner decisions as prose. Do not add an `Id`/`Status`

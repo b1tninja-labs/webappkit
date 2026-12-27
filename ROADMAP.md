@@ -4,16 +4,17 @@ The obligation matrix is the table in [PLAN.md](PLAN.md). This file adds no rows
 
 ## State
 
-Plan only, written 2026-12-25. Untiered and unsequenced. No `Cargo.toml`, no GitHub repository, no `projecthub`
+Plan only, written 2026-12-25. Tier 3, Wave 5 since 2026-12-27, with a private GitHub repository,
+`b1tninja-labs/webappkit`, created that day (K8). No `Cargo.toml`, no `projecthub`
 registry entry, no issue or board item: each needs the owner's word. `mxweb/ROADMAP.md` W13 settled that this is its
-own project. K1, K2 and K9 (added that day) were settled on 2026-12-26, and K3 to K7 on 2026-12-27. K8 is open and
-K10 is deferred.
+own project. K1, K2 and K9 (added that day) were settled on 2026-12-26, and K3 to K7 on 2026-12-27. K8 was settled later that day
+and K10 is deferred.
 
 ## Owner decisions
 
 K1, K2 and K9 were settled one at a time. On 2026-12-27 the owner said "go with your recommendations for the rest",
 which settles K3 to K7 as each was recommended below, and the points left open within K9. K8 had no recommendation
-to accept and stays open. K10 stays deferred, as the owner said the day before.
+to accept; the owner answered it separately the same day. K10 stays deferred, as the owner said the day before.
 
 - **K1, the name. Settled 2026-12-26: `webappkit`.** `webkit` and `appkit` are taken on crates.io and are the names of well-known unrelated products.
   Checked on 2026-12-25 with `python -m projecthub shells names` (crates.io, and PyPI in case of a binding later):
@@ -69,11 +70,13 @@ to accept and stays open. K10 stays deferred, as the owner said the day before.
   with vectors, at the end of M3 and versioned from then; before that it may change freely and `wsgigate` does not
   start.
 
-- **K8, sequencing. Open.** `PORTFOLIO.md` has this untiered and unsequenced. Does it get a tier and a wave, a
-  `projecthub` registry entry (with `sync` filing issues), and a GitHub repository? `mxweb`'s M2 is this project's
-  M1 to M4, so it cannot follow `mxweb`. This entry asked a question and recommended nothing, so "go with your
-  recommendations" does not answer it; each of the four still needs the owner's word, and no crate is scaffolded
-  before it.
+- **K8, sequencing. Settled 2026-12-27.** The owner said "sequence both projects and create the github repos".
+  `PORTFOLIO.md` sections 4, 6 and 7 now place this at Tier 3, Wave 5, before `wsgigate`; the tier and wave were my
+  pick, by the precedent of `smbkit`, and are open to ratification. The repository is `b1tninja-labs/webappkit`,
+  private (my choice; making it public is the owner's). `mxweb`'s M2 is this project's M1 to M4, so `mxweb` waits
+  on it. Not asked and not done: a `projecthub` registry entry (with `sync` filing issues) and board items.
+  Sequencing is not a start: no crate is scaffolded until the owner says to begin, and the name is not registered
+  on crates.io.
 
 - **K9, templates. Settled 2026-12-26: Jinja2, not a look-alike.** The owner first accepted a small first-party
   engine with Jinja2's surface and then rejected it the same day, asking for Jinja2 compatibility or
