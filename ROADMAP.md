@@ -6,11 +6,14 @@ The obligation matrix is the table in [PLAN.md](PLAN.md). This file adds no rows
 
 Plan only, written 2026-12-25. Untiered and unsequenced. No `Cargo.toml`, no GitHub repository, no `projecthub`
 registry entry, no issue or board item: each needs the owner's word. `mxweb/ROADMAP.md` W13 settled that this is its
-own project. K1, K2 and K9 (added that day) were settled on 2026-12-26; K3 to K8 and K10 are open.
+own project. K1, K2 and K9 (added that day) were settled on 2026-12-26, and K3 to K7 on 2026-12-27. K8 is open and
+K10 is deferred.
 
 ## Owner decisions
 
-Each has a recommendation. K1, K2 and K9 are settled; K3 to K8 and K10 are open.
+K1, K2 and K9 were settled one at a time. On 2026-12-27 the owner said "go with your recommendations for the rest",
+which settles K3 to K7 as each was recommended below, and the points left open within K9. K8 had no recommendation
+to accept and stays open. K10 stays deferred, as the owner said the day before.
 
 - **K1, the name. Settled 2026-12-26: `webappkit`.** `webkit` and `appkit` are taken on crates.io and are the names of well-known unrelated products.
   Checked on 2026-12-25 with `python -m projecthub shells names` (crates.io, and PyPI in case of a binding later):
@@ -34,40 +37,43 @@ Each has a recommendation. K1, K2 and K9 are settled; K3 to K8 and K10 are open.
   socket with `httpkit` at both ends, which is the least code and rests account isolation on a header being stripped
   every time.
 
-- **K3, the bundle manifest.** Recommended: the kit's own format, written by its `bundle` command from the build's
-  output directory, with the bundler's manifest as an optional input. Alternative: read Vite's
+- **K3, the bundle manifest. Settled 2026-12-27, as recommended:** the kit's own format, written by its `bundle` command from the build's
+  output directory, with the bundler's manifest as an optional input. Set aside: read Vite's
   `.vite/manifest.json` directly, which ties the kit to `mxweb/ROADMAP.md` W16 and leaves integrity values to be
   computed somewhere else.
 
-- **K4, compressed variants that cannot be checked.** A `.br` file beside `app.js` is served under the same URL, and
-  the kit has no decoder to prove it is the same content. Recommended: `bundle` records each variant's own digest so
+- **K4, compressed variants that cannot be checked. Settled 2026-12-27, as recommended.** A `.br` file beside `app.js` is served under the same URL, and
+  the kit has no decoder to prove it is the same content. So: `bundle` records each variant's own digest so
   the server serves exactly what was built, gzip variants are checked at load once a first-party inflate exists, and
   Brotli variants are accepted on the build's word with that stated in the manifest. For scripts and styles the
   browser's integrity check is expected to catch a wrong variant, but whether Subresource Integrity is computed
-  after content decoding was not confirmed in the text read (`docs/sources.md`). Alternative: gzip only, or no
-  variants, until a decoder exists.
+  after content decoding was not confirmed in the text read (`docs/sources.md`), and that is still to be read before
+  row `static.integrity`. Set aside: gzip only, or no variants, until a decoder exists.
 
-- **K5, the concurrency model.** Recommended: blocking sockets and a bounded pool of threads, behind the reverse
+- **K5, the concurrency model. Settled 2026-12-27, as recommended:** blocking sockets and a bounded pool of threads, behind the reverse
   proxy of `mxweb/ROADMAP.md` W4, with each connection's deadline taken from `httpkit`. It needs nothing but `std`.
-  Event streams hold a thread each, so they are capped per account and in total. Alternative: a readiness loop
+  Event streams hold a thread each, so they are capped per account and in total. Set aside: a readiness loop
   (`epoll`, I/O completion ports), which needs `unsafe` or a third-party crate and so belongs to the host crate of
   `mxweb/ROADMAP.md` W11 if it is ever wanted.
 
-- **K6, what the edge forwards.** Recommended: never `Cookie` or `Authorization`; a handler and a gateway peer get
+- **K6, what the edge forwards. Settled 2026-12-27, as recommended:** never `Cookie` or `Authorization`; a handler and a gateway peer get
   the context instead. This is the architecture's "a handler never sees a cookie". The cost is that an application
   behind the gateway cannot keep a cookie of its own; `wsgigate/ROADMAP.md` P5 is the same question from the other
-  side. Alternative: forward cookies whose names the application lists, never one with the `__Host-` prefix.
+  side and was settled the same way with it. Set aside: forward cookies whose names the application lists, never one
+  with the `__Host-` prefix.
 
-- **K7, when the gateway's wire format is frozen.** When this was written `wsgigate` was to implement it a second
+- **K7, when the gateway's wire format is frozen. Settled 2026-12-27, as recommended: at the end of M3.** When this was written `wsgigate` was to implement it a second
   time; since `wsgigate/ROADMAP.md` P2 was settled on 2026-12-26 it uses this kit's codec through the binding, so
   the only peers are builds of this code, and the freeze now matters for running an old edge beside a new service.
-  Recommended, unchanged: it is fixed,
+  It is fixed,
   with vectors, at the end of M3 and versioned from then; before that it may change freely and `wsgigate` does not
   start.
 
-- **K8, sequencing.** `PORTFOLIO.md` has this untiered and unsequenced. Does it get a tier and a wave, a
+- **K8, sequencing. Open.** `PORTFOLIO.md` has this untiered and unsequenced. Does it get a tier and a wave, a
   `projecthub` registry entry (with `sync` filing issues), and a GitHub repository? `mxweb`'s M2 is this project's
-  M1 to M4, so it cannot follow `mxweb`.
+  M1 to M4, so it cannot follow `mxweb`. This entry asked a question and recommended nothing, so "go with your
+  recommendations" does not answer it; each of the four still needs the owner's word, and no crate is scaffolded
+  before it.
 
 - **K9, templates. Settled 2026-12-26: Jinja2, not a look-alike.** The owner first accepted a small first-party
   engine with Jinja2's surface and then rejected it the same day, asking for Jinja2 compatibility or

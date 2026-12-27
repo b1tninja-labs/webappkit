@@ -156,10 +156,13 @@ by definition, since the language has no specification to be compatible with.
 
 ## Open within K9
 
-- Where the render peer's Python lives: recommended in `wsgigate`'s repository, which already has the Python end of
+The owner accepted the two recommendations here on 2026-12-27 ("go with your recommendations for the rest"). The
+last two points had none and stay open.
+
+- Where the render peer's Python lives. Settled: in `wsgigate`'s repository, which already has the Python end of
   the gateway, as a second entry point beside the WSGI runner.
 - Whether an application may also keep templates out of Python's reach entirely by writing its two or three pages
-  with the typed HTML writer (`html.writer`). Recommended: yes; `render` is for pages someone will want to edit.
+  with the typed HTML writer (`html.writer`). Settled: yes; `render` is for pages someone will want to edit.
 - Translation: Jinja2 does it through an extension *(web)*; whether it is enabled is not planned.
 - Pinning: which Jinja2 and MarkupSafe versions, and whether MarkupSafe's optional compiled speedups are allowed or
   the pure Python path is required. Not read.

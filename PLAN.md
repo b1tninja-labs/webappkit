@@ -217,7 +217,7 @@ Each ends in something that can be run and shown.
 
 | Milestone | What | Done when |
 |---|---|---|
-| M0 | Decisions and sources | K1 to K8 in `ROADMAP.md` are answered; the sections marked "not read" in `docs/sources.md` that a row needs are read |
+| M0 | Decisions and sources | K1 to K8 in `ROADMAP.md` are answered (K1 to K7 are, as of 2026-12-27; K8, sequencing, is not); the sections marked "not read" in `docs/sources.md` that a row needs are read |
 | M1 | **Driver and `Handler`** | an example binary answers on loopback through a `Handler`; a client that sends a head one octet a second, and one that opens more connections than the limit, are each cut off while another client is served |
 | M2 | **Router, access, guards, cookies** | an example with a public route and a session route: no cookie gets nothing from the second; a cross-site POST is refused; a route registered without access does not build; responses carry the default policies |
 | M3 | **Gateway** | two processes under two users: a request crosses to the second, which holds a file the first cannot open; a request that sends a forged context in every field a browser can set still arrives with the edge's context; the vectors in `tests/vectors/gateway` pass |
