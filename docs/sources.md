@@ -21,13 +21,13 @@ re-read by the author, and quotations from them are as relayed.
 | Source | Used for | Read |
 |---|---|---|
 | RFC 8246, HTTP Immutable Responses (PROPOSED STANDARD, current, no errata) | `static.immutable` | sections 2, 2.1, 2.2, 3 |
-| RFC 9110, HTTP Semantics (INTERNET STANDARD, current) | `static.encoding`, `static.vary` | sections 12.5.3, 12.5.5, 8.8.3.3. **Not read:** 8.4 (content codings), 12.4.2 (quality values), 13 (conditional requests), 14 (ranges) |
+| RFC 9110, HTTP Semantics (INTERNET STANDARD, current) | `static.encoding`, `static.vary` | sections 12.5.3, 12.5.5, 8.8.3.3; and on 2026-12-27 8.4, 8.4.1 to 8.4.1.3 and 12.4.2. **Not read:** 13 (conditional requests), 14 (ranges) |
 | RFC 8297, An HTTP Status Code for Indicating Hints (PROPOSED STANDARD, current, no errata) | early hints | sections 2, 3 |
 | RFC 3875, CGI 1.1 (INFORMATIONAL, independent stream, current) | the `HTTP_` mapping | section 4.1.18; status by `rfc_info` |
-| RFC 6265, HTTP State Management Mechanism (PROPOSED STANDARD, current, 5 verified errata) | cookies | status by `rfc_info`. **Text not read** |
+| RFC 6265, HTTP State Management Mechanism (PROPOSED STANDARD, current, 5 verified errata) | cookies | on 2026-12-27: sections 4.1.1, 4.1.2 (non-normative) with 4.1.2.1 to 4.1.2.6, 4.2, and the two verified errata on 4.1.1 (3444, 5518). **Not read:** section 5 (the user agent's algorithm) and section 8. RFC 6265 has no `SameSite` attribute and no name prefixes |
 | RFC 7239, Forwarded HTTP Extension (PROPOSED STANDARD, current) | named as the standard form of context in headers | status by `rfc_info`. **Text not read** |
-| RFC 10017, OAuth 2.0 for Browser-Based Applications (BCP) | mentions the `__Host-` prefix | a search snippet of section 6.1.3.2 only. The document that defines the prefix was **not located** in `primarysource` |
-| W3C Subresource Integrity (Recommendation, 2016-06-23; a newer level `sri-2` is a working draft) | `static.integrity` | section 3.1. **Not read:** section 3.3.1, which says what the digest is computed over |
+| RFC 10017, OAuth 2.0 for Browser-Based Applications (BCP) | mentions the `__Host-` prefix | a search snippet of section 6.1.3.2 only. The document that defines the prefix was **not located** in `primarysource`: on 2026-12-27 an exact search of the RFCs found only this mention, and `draft-ietf-httpbis-rfc6265bis` is not among the stored drafts (it can be imported) |
+| W3C Subresource Integrity (Recommendation, 2016-06-23; a newer level `sri-2` is a working draft) | `static.integrity`, K4 | section 3.1; and on 2026-12-27 section 3.3 (3.3.1 to 3.3.5). `sri-2` was not read |
 | W3C Fetch Metadata Request Headers (Working Draft, 2026-09-21) | `guard.fetch-site` | section 2.3. A working draft: it may change |
 | PEP 3333 | read for `wsgigate`; see `wsgigate/docs/sources.md` | sections 4.3, 5 to 5.8 |
 
@@ -80,14 +80,32 @@ pages they serve.
 `python -m projecthub shells names --crates` and `--index`, 2026-12-25. Results are in `../ROADMAP.md`, K1. GitHub was
 not checked.
 
+## What the 2026-12-27 readings say
+
+- **Integrity is over the decoded content.** SRI section 3.3.1 applies the digest to the representation data
+  "without any content-codings applied", except when the user agent means to consume the content still encoded.
+  So one `integrity` value covers `app.js` and its gzip and Brotli variants, and a browser refuses a script or
+  style whose variant decodes to something else. This is the 2016 Recommendation; the newer level is a draft.
+- **A coded representation is its own representation.** RFC 9110 section 8.4: the sender that applied a coding
+  "MUST generate a Content-Encoding header field" listing the codings in order, and other metadata about the
+  representation "is about the coded form unless otherwise noted". The manifest therefore keeps a length and a
+  validator per variant, as K4 already has a digest per variant.
+- **Quality values.** RFC 9110 section 12.4.2: a weight from 0 to 1 with at most three decimal digits, default 1,
+  and 0 means "not acceptable".
+- **Cookies.** RFC 6265 section 4.1.1 gives the `Set-Cookie` grammar (`cookie-name` is a token; `cookie-value` is
+  `cookie-octet`s, optionally in double quotes) with `Expires`, `Max-Age`, `Domain`, `Path`, `Secure` and
+  `HttpOnly` only; erratum 3444 makes `path-value` and `extension-av` repeatable. A server "SHOULD NOT" send two
+  attributes of one name or two `Set-Cookie` fields with one cookie name. Section 4.2: the `Cookie` field carries
+  pairs only, never attributes, and a server "SHOULD NOT rely upon the serialization order". Section 4.1.2.4 says
+  `Path` "cannot be relied upon for security".
+
 ## Not read, and which row waits
 
 | Source | Row |
 |---|---|
-| RFC 6265 sections 4 and 5; the definition of cookie prefixes and `SameSite` | `cookie.parse`, `cookie.write` |
+| RFC 6265 sections 5 and 8; the definition of cookie prefixes and `SameSite` (not in RFC 6265; the draft that revises it is not stored) | `cookie.parse`, `cookie.write` |
 | WHATWG HTML, server-sent events | `sse.stream` |
-| W3C SRI section 3.3.1 | `static.integrity`, K4 |
-| RFC 9110 sections 8.4, 12.4.2, 13, 14 | `static.encoding`, `static.cond` |
+| RFC 9110 sections 13 and 14 | `static.cond` |
 | Fetch Metadata sections 3 to 5 (deployment and security considerations) | `guard.fetch-site` |
 | systemd socket units and sandboxing options | `gw.peer` |
 | `jsoncore`'s limits | `json.limits` |

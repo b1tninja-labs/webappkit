@@ -47,9 +47,9 @@ to accept; the owner answered it separately the same day. K10 stays deferred, as
   the kit has no decoder to prove it is the same content. So: `bundle` records each variant's own digest so
   the server serves exactly what was built, gzip variants are checked at load once a first-party inflate exists, and
   Brotli variants are accepted on the build's word with that stated in the manifest. For scripts and styles the
-  browser's integrity check is expected to catch a wrong variant, but whether Subresource Integrity is computed
-  after content decoding was not confirmed in the text read (`docs/sources.md`), and that is still to be read before
-  row `static.integrity`. Set aside: gzip only, or no variants, until a decoder exists.
+  browser's integrity check catches a wrong variant: Subresource Integrity is computed on the content with no
+  content coding applied (W3C SRI section 3.3.1, read 2026-12-27; `docs/sources.md`). Images and fonts carry no
+  `integrity` attribute, so a Brotli variant of those rests on the build's word alone. Set aside: gzip only, or no variants, until a decoder exists.
 
 - **K5, the concurrency model. Settled 2026-12-27, as recommended:** blocking sockets and a bounded pool of threads, behind the reverse
   proxy of `mxweb/ROADMAP.md` W4, with each connection's deadline taken from `httpkit`. It needs nothing but `std`.
@@ -99,9 +99,11 @@ to accept; the owner answered it separately the same day. K10 stays deferred, as
 - Before M7: Jinja2's API page read directly (the environment's options, strict undefined, the loader), PyO3's and
   maturin's current documentation, and how `isotpkit` and `fakeprint-python` lay out and test their bindings.
 
-- Read before the rows that need them (`docs/sources.md`, "Not read"): RFC 6265 sections 4 and 5 and the document
-  that defines the `__Host-` prefix; the WHATWG server-sent events text; W3C SRI on which octets are hashed; Fetch
-  Metadata beyond section 2.3; RFC 9110 sections 8.4 and 12.4.2.
+- Read before the rows that need them (`docs/sources.md`, "Not read"): RFC 6265 sections 5 and 8, and the document
+  that defines the `__Host-` prefix and `SameSite` (the draft revising RFC 6265 is not stored in `primarysource`;
+  importing it is a step for that project's session or the owner); the WHATWG server-sent events text; Fetch
+  Metadata beyond section 2.3; RFC 9110 sections 13 and 14. Read on 2026-12-27: RFC 6265 section 4, SRI section 3.3,
+  RFC 9110 sections 8.4 and 12.4.2.
 - systemd's socket and sandboxing options, which decide how a service's socket is created and who may connect.
   `mxweb/docs/architecture.md` records that `primarysource`'s systemd collection failed to open on 2026-12-25; it
   was not retried here.
