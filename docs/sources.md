@@ -99,13 +99,74 @@ not checked.
   pairs only, never attributes, and a server "SHOULD NOT rely upon the serialization order". Section 4.1.2.4 says
   `Path` "cannot be relied upon for security".
 
+## The 2026-12-27 fan-out: what five readers found
+
+Five research subagents read what was still owed and left notes in `docs/notes/`; a sixth surveyed the bindings in
+the workspace. This session checked one or two claims of each specification note against the source (named at the
+top of each file). Everything else below is a reader's finding, not this session's reading.
+
+| Notes | Read | Not read |
+|---|---|---|
+| [notes/http.md](notes/http.md) | RFC 6265 sections 5 and 8 with errata; RFC 9110 sections 8.8, 13, 14, 15.3.7, 15.4.5, 15.5.17; RFC 7239 sections 4, 5, 6, 8 | RFC 6265 sections 6, 7; RFC 9111; RFC 7239 section 7 |
+| [notes/browser.md](notes/browser.md) | HTML (WHATWG Living Standard, snapshot 2026-12-14) sections 9.2, 13.3 and parts of 13.2.5; Fetch Metadata (Working Draft 2026-09-21) sections 3 to 5; CSP Level 3 (Working Draft 2026-10-27) on nonces, inline handlers and `javascript:` | Fetch Metadata 2.1, 2.2, 2.4; CSP3 6.8.4, 6.1.11; the script-data escaped tokenizer states |
+| [notes/systemd.md](notes/systemd.md) | systemd 262.2 `systemd.socket`, `systemd.exec`, `systemd.service`; `unix(7)` of man-pages 6.20. The systemd collection opened this time | `sd_listen_fds(3)`, in neither collection: how a service finds its passed socket is unverified |
+| [notes/python.md](notes/python.md) *(web)* | Jinja2 3.1.6 API, sandbox and extensions pages; MarkupSafe 3.0.4; PyO3 0.30.1 guide; maturin 1.17.1 guide; Python 3.15.3 library pages | Jinja2 precompilation; one maturin page (404) |
+
+What changes in the plan because of them:
+
+- **`cookie.write`.** RFC 6265's grammar has no `Max-Age=0`: a cookie is deleted with an `Expires` in the past. A
+  cookie written without `Path` gets the request's directory, not `/`. `SameSite`, `__Host-` and `__Secure-` do
+  not occur anywhere in RFC 6265, so the row's attributes still rest on a document that is not in `primarysource`.
+- **`cookie.parse`.** The `Cookie` field carries no attributes and two cookies of one name cannot be told apart;
+  the order is not to be relied on. A session cookie that appears twice is therefore refused, not guessed.
+- **`static.cond`.** The order of preconditions is fixed (RFC 9110 section 13.2.2: `If-Match`,
+  `If-Unmodified-Since`, `If-None-Match`, `If-Modified-Since`, `If-Range`), 412 outranks 304, and a date field is
+  ignored when the tag field is present. `Range` is ignored on anything but `GET`. Each coded variant needs its own
+  strong entity tag, which fits K4's digest per variant.
+- **`sse.stream`.** The response is 200 with `text/event-stream` in UTF-8; an event without `data` is not
+  dispatched; the keep-alive is a comment line "every 15 seconds or so". The standard names no header that turns
+  off a proxy's buffering, so that part of the row is a test against the real proxy, not a citation.
+- **`guard.fetch-site`.** The draft prescribes no server policy. Refusing `cross-site`, and falling back to `Origin`
+  when the field is absent, are this kit's rules and are to be written as such. Its section 5.1 asks for `Vary`.
+- **`tmpl.policy`.** The nonce "SHOULD be at least 128 bits long" from a cryptographically secure generator (CSP3
+  section 7.1, checked) and is new for every response. A nonce never covers an inline event handler or a
+  `javascript:` URL, so templates may contain neither.
+- **`tmpl.autoescape`.** *(web)* `select_autoescape()` leaves names without an html, htm or xml ending unescaped, so
+  the environment is made with `autoescape=True`. No option disables `{% autoescape false %}` or `|safe` inside a
+  template. Whether the render peer refuses a template that contains them is a new point under K9.
+- **`tmpl.static`.** *(web)* The loader's refusal of `..` is in Jinja2's source, not its documentation. The render
+  peer checks names itself.
+- **`gw.peer`.** `SocketMode=` defaults to 0666 and the node to root's ownership (checked), so the row's "admits
+  only the edge's user" needs `SocketUser=` and `SocketMode=` set, and the parent directory restricted, since
+  `unix(7)` warns that some systems ignore a socket's mode. A service checks its peer with `SO_PEERCRED`. An
+  abstract socket has no permissions and is not used. The edge runs as a fixed user, not a dynamic one.
+- **`py.binding`.** *(web)* PyO3 0.30.1 needs Rust 1.85 and CPython 3.9; its `extension-module` feature is
+  deprecated in favour of maturin 1.9.4 or newer; an `abi3` wheel does not load on a free-threaded interpreter; a
+  Rust panic reaches Python as `PanicException`, which is a `BaseException`, so `wsgigate`'s `gw.hostile` cannot be
+  met by catching `Exception`.
+- **Windows.** *(web)* Python's documentation does not list `AF_UNIX` as available on Windows. If Windows is a
+  target, the local transport belongs to the Rust side of the binding, or it is something other than a Unix socket.
+
+## Bindings already in the workspace
+
+Surveyed 2026-12-27 by a read-only subagent; nothing was built or run. `isotpkit` is the pattern to follow: the binding
+is a workspace member `py/` with `crate-type = ["cdylib"]`, its own lint table that allows `unsafe`, and a root
+crate that stays `no_std` with `unsafe_code = "forbid"`, because the root is itself a package and commands without
+`--workspace` never build the binding. It uses PyO3 0.30.1 with `abi3-py39`, `maturin>=1.7,<2.0`, maps every error
+to `ValueError`, and its CI builds one wheel, installs that wheel and runs `pytest` against it. `fakeprint-python`
+is the other shape: a separate repository with a Python package around a `_native` module, typed stubs, and (in an
+unmerged branch) a release workflow that builds wheels for five platforms with publishing off unless a variable
+turns it on. No binding in the workspace uses the buffer protocol; all pass `bytes`.
+
+Two differences matter here. The gateway's frames are read from a socket, which `isotpkit`'s pure computation never
+does, so this binding must release the interpreter lock around blocking reads (`fakeprint-python` does). And
+`fakeprint-python` uses PyO3 0.23's names for that, which the reader says changed in later releases; that is the
+reader's own knowledge, not something read.
+
 ## Not read, and which row waits
 
 | Source | Row |
 |---|---|
-| RFC 6265 sections 5 and 8; the definition of cookie prefixes and `SameSite` (not in RFC 6265; the draft that revises it is not stored) | `cookie.parse`, `cookie.write` |
-| WHATWG HTML, server-sent events | `sse.stream` |
-| RFC 9110 sections 13 and 14 | `static.cond` |
-| Fetch Metadata sections 3 to 5 (deployment and security considerations) | `guard.fetch-site` |
-| systemd socket units and sandboxing options | `gw.peer` |
+| The definition of cookie prefixes and `SameSite` (not in RFC 6265; the draft that revises it is not stored) | `cookie.write` |
+| `sd_listen_fds(3)` (in no collection) | `gw.peer` |
 | `jsoncore`'s limits | `json.limits` |

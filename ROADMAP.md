@@ -99,6 +99,16 @@ to accept; the owner answered it separately the same day. K10 stays deferred, as
 - Before M7: Jinja2's API page read directly (the environment's options, strict undefined, the loader), PyO3's and
   maturin's current documentation, and how `isotpkit` and `fakeprint-python` lay out and test their bindings.
 
+- Read by five subagents on 2026-12-27 (`docs/sources.md`, "The 2026-12-27 fan-out"; their notes are in `docs/notes/`): RFC 6265
+  sections 5 and 8, RFC 9110 sections 13 and 14, server-sent events, Fetch Metadata sections 3 to 5, CSP Level 3 on
+  nonces, HTML escaping, systemd's socket and sandboxing options, and the Jinja2, PyO3 and maturin documentation.
+  The list that follows was written before that and is kept for what it still owes.
+- New points those readings raise, each for the owner or for a later reading: whether the render peer refuses a
+  template containing `{% autoescape false %}` or `|safe` (K9); whether Windows is a target, since Python does
+  not document `AF_UNIX` there; whether a compiled MarkupSafe is acceptable in the render peer, since no pure-Python
+  wheel is published; and how a service finds the socket systemd passes it, which no collection documents.
+- `wsgigate` asks that the gateway's head frame carry the client address, the server port, the protocol version
+  and the decoded length of the content (`../wsgigate/ROADMAP.md`); that belongs to row `gw.frame`.
 - Read before the rows that need them (`docs/sources.md`, "Not read"): RFC 6265 sections 5 and 8, and the document
   that defines the `__Host-` prefix and `SameSite` (the draft revising RFC 6265 is not stored in `primarysource`;
   importing it is a step for that project's session or the owner); the WHATWG server-sent events text; Fetch

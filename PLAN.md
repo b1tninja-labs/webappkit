@@ -260,11 +260,11 @@ Asks for the owning projects' own sessions; nothing there is edited from here.
 | `route.access` | threat-model.md 1, 21; requirement 3 | [ ] | core router | to be written: a route without a declaration fails to build; a session route without a session is refused before the handler runs | 2 |
 | `route.method` | threat-model.md 14; requirement 4 | [ ] | core router | to be written: a state-changing handler cannot be registered on GET or HEAD | 2 |
 | `route.target` | `httpkit` `sanitize_path` | [ ] | core router | to be written: matching is on the decoded, checked segments; an encoded slash or dot segment never matches a route | 2 |
-| `guard.fetch-site` | W3C Fetch Metadata section 2.3 (working draft); threat-model.md 14 | [ ] | core guards | to be written: `cross-site` and `same-site` POSTs are refused; an invalid value is treated as absent; absent falls back to `Origin` | 2 |
+| `guard.fetch-site` | W3C Fetch Metadata section 2.3 (working draft; the policy is this kit's, the draft prescribes none); threat-model.md 14 | [ ] | core guards | to be written: `cross-site` and `same-site` POSTs are refused; an invalid value is treated as absent; absent falls back to `Origin` | 2 |
 | `guard.token` | threat-model.md 14 | [ ] | core guards | to be written: a POST without the session-bound token is refused; a token of another session is refused | 2 |
 | `guard.policies` | threat-model.md 15, 7 | [ ] | core guards | to be written: every response of the example carries the default fields; dynamic ones are `no-store` | 2 |
-| `cookie.parse` | RFC 6265 (sections not read) | [ ] | core cookies | to be written: the `Cookie` field is parsed with bounds; a malformed pair is dropped, never guessed | 2 |
-| `cookie.write` | RFC 6265 (sections not read); the `__Host-` prefix (defining document not located) | [ ] | core cookies | to be written: no session cookie can be written without `__Host-`, `Secure`, `HttpOnly`, `SameSite=Strict`, `Path=/` and no `Domain` | 2 |
+| `cookie.parse` | RFC 6265 sections 4.2, 5.4 | [ ] | core cookies | to be written: the `Cookie` field is parsed with bounds; a malformed pair is dropped, never guessed | 2 |
+| `cookie.write` | RFC 6265 sections 4.1.1, 5.2, 5.3; the `__Host-` prefix and `SameSite` (defining document not located) | [ ] | core cookies | to be written: no session cookie can be written without `__Host-`, `Secure`, `HttpOnly`, `SameSite=Strict`, `Path=/` and no `Domain` | 2 |
 | `sess.iface` | threat-model.md 13 | [ ] | core session | to be written: the interface maps a cookie value to an account and kind or to nothing; an in-memory store passes idle and absolute expiry | 2 |
 | `ctx.sealed` | requirement 1 | [ ] | core | to be written: no public constructor sets an account; a compile-fail test shows a handler cannot | 2 |
 | `ctx.no-cookie` | requirement 2; K6 | [ ] | core, gateway client | to be written: `Cookie` and `Authorization` are absent from what a handler and a gateway peer receive | 3 |
@@ -284,9 +284,9 @@ Asks for the owning projects' own sessions; nothing there is edited from here.
 | `static.vary` | RFC 9110 sections 12.5.5, 8.8.3.3 | [ ] | core bundle | to be written: every response for a file with variants has `Vary: Accept-Encoding`; each variant has its own strong `ETag` | 4 |
 | `static.integrity` | W3C SRI section 3.1; threat-model.md 19 | [ ] | core bundle | to be written: `index.html` as served has an `integrity` attribute on each script and style tag, which a browser accepts | 4 |
 | `static.origin` | mxweb architecture.md, "Origins" | [ ] | core bundle | to be written: a bundle is served only on its origin | 4 |
-| `static.cond` | `httpkit` `evaluate_preconditions`, `evaluate_range` | [ ] | core bundle | to be written: `If-None-Match` gives 304; a single range gives 206 | 4 |
+| `static.cond` | RFC 9110 sections 13.2.2, 14; `httpkit` `evaluate_preconditions`, `evaluate_range` | [ ] | core bundle | to be written: `If-None-Match` gives 304; a single range gives 206 | 4 |
 | `json.limits` | `jsoncore` | [ ] | core | to be written: a body over the size or depth limit is refused before it is parsed in full | 5 |
-| `sse.stream` | WHATWG HTML, server-sent events (not read) | [ ] | core | to be written: a browser receives events through the reverse proxy; a comment line keeps the stream open | 5 |
+| `sse.stream` | WHATWG HTML section 9.2 (reader's notes) | [ ] | core | to be written: a browser receives events through the reverse proxy; a comment line keeps the stream open | 5 |
 | `acct.limits` | threat-model.md 6 | [ ] | core guards | to be written: an account past its request, concurrency or stream limit is refused, and a second account's latency does not change | 5 |
 | `redact.debug` | threat-model.md 9; requirement 8 | [ ] | core | to be written: a sweep over every public type's `Debug` output finds no cookie, token or content | 6 |
 | `err.no-echo` | requirement 8 | [ ] | core | to be written: no error response contains octets from the request | 2 |
@@ -299,7 +299,7 @@ Asks for the owning projects' own sessions; nothing there is edited from here.
 | `tmpl.static` | PortSwigger and OWASP on template injection *(web)* | [ ] | render peer | to be written: templates load only from the program's directory; no code path gives request data to `from_string`; data arrives as JSON and no program object reaches a template | 7 |
 | `tmpl.confine` | threat-model.md, confinement | [ ] | render peer | to be written: the render peer has no network and no secret, reads templates read-only, and is sent only the data to show, never the context's session | 7 |
 | `tmpl.limits` | requirement 6 | [ ] | `template` | to be written: a render that does not answer by the deadline, or answers over the size limit, costs one error page | 7 |
-| `tmpl.policy` | requirement 5; CSP Level 3 6.1.10 | [ ] | `template` | to be written: a rendered response carries the kit's policies; the script nonce is made by the kit and passed in as data | 7 |
+| `tmpl.policy` | requirement 5; CSP Level 3 6.1.10, 7.1 | [ ] | `template` | to be written: a rendered response carries the kit's policies; the script nonce is made by the kit and passed in as data | 7 |
 | `tmpl.native` | K10 | [ ] | `template` | to be written: every template of the corpus renders to the same octets through Jinja2 and through the Rust engine, or the difference is listed | 8 |
 | `host.adapter` | mxweb architecture.md, "One mechanism: the gateway" | [ ] | example | to be written: the M2 example runs unchanged inside another Rust server through an adapter | 6 |
 

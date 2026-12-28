@@ -165,7 +165,11 @@ last two points had none and stay open.
   with the typed HTML writer (`html.writer`). Settled: yes; `render` is for pages someone will want to edit.
 - Translation: Jinja2 does it through an extension *(web)*; whether it is enabled is not planned.
 - Pinning: which Jinja2 and MarkupSafe versions, and whether MarkupSafe's optional compiled speedups are allowed or
-  the pure Python path is required. Not read.
+  the pure Python path is required. Read on 2026-12-27 *(web)* (`notes/python.md`): Jinja2 3.1.6 and MarkupSafe 3.0.4 are
+  current; Jinja2 asks only for `MarkupSafe>=2.0`; PyPI carries compiled MarkupSafe wheels and no pure-Python one,
+  and the fallback to pure Python is in its source, not its documentation. The choice is still the owner's.
+- New on 2026-12-27: no Jinja2 option disables `{% autoescape false %}` or `|safe` inside a template *(web)*. Whether the
+  render peer refuses templates that use them, and whether that still counts as Jinja2 itself, is open.
 
 ## Not read
 
