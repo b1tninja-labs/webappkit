@@ -107,3 +107,59 @@ implementations must pass.
   short response.
 - No multiplexing: one exchange at a time, as `httpkit::conn` does for HTTP. A pool of connections gives
   concurrency.
+
+## How FastCGI starts and reaches an application *(web)*, read 2026-12-28
+
+Read for K11 (`../ROADMAP.md`), after the owner asked why the gateway needs a socket at all. A fetch agent read
+three pages and quoted from them: the FastCGI Specification 1.0 (Mark R. Brown, Open Market, 29 April 1996), the
+white paper of the same month, and the Developer's Kit 1.08, all under <https://fastcgi-archives.github.io/>. This
+session did not open the pages itself. Section numbers are the specification's unless marked.
+
+- **The server makes the socket and the application inherits it.** Section 2.2: "The Web server leaves a single file
+  descriptor, FCGI_LISTENSOCK_FILENO, open when the application begins execution", and it "refers to a listening
+  socket created by the Web server". Section 8 defines it as 0, so the listening socket sits where standard input
+  would be; standard output and standard error "are closed when the application begins execution".
+- **Even a child process is reached through a socket, not its pipes.** The application calls `accept()` on that
+  descriptor (section 3.2) and everything, including what CGI sent on standard input and read from standard output,
+  is records on the connection (sections 5.3, 6.2). The white paper gives the reason: the protocol "multiplexes the
+  environment information, standard input, output and error over a single full-duplex connection".
+- **Two transports, both sockets.** Section 2.2: "Unix stream pipes (AF_UNIX) or TCP/IP (AF_INET)", and which one "is
+  implicit in the internal state" of the inherited socket, so the application is not configured with it. The
+  specification says it is "for Unix". None of the three pages mentions Windows or named pipes; whatever FastCGI did
+  on Windows later is not in what was read.
+- **The peer check is an address list.** Section 3.2: if `FCGI_WEB_SERVER_ADDRS` is set it is "a list of valid IP
+  addresses for the Web server", and a connection that fails the check is closed. That is the only mechanism the
+  specification has. The white paper: "Future versions of the protocol will include support for applications
+  authenticating Web servers".
+- **Who runs the processes is left out.** Section 1 puts "application management facilities" out of scope. The white
+  paper describes what servers did: processes "created at startup, or created on demand", and for single-threaded
+  applications "the Web server maintains a pool of processes" whose size is configurable. For a remote application
+  the server "assumes that the FastCGI application has been started on the remote host". The server may send
+  `SIGTERM` and then `SIGKILL` (section 7), and "may provide a way to specify" the user and group of the process
+  (section 2.4).
+- **Why a process and not the server's own address space.** White paper, section 1: "A buggy FastCGI application
+  cannot crash or corrupt the core server or other applications", applications "can be written in any language",
+  and a "malicious FastCGI application cannot steal any secrets (such as session keys for encryption) from the Web
+  server". Those are the reasons this plan has a gateway: the first and third for confined services, the second for
+  Python.
+
+### What that says about K11
+
+FastCGI's answer to "why a socket" is concurrency and reach: one listening socket lets a server open several
+connections to one process, multiplex requests on them, and talk to a process on another machine. This kit has
+neither need. It has one exchange at a time per connection, a pool for concurrency, and no remote services.
+
+| | FastCGI | A child over its own pipes | This kit's Unix socket |
+|---|---|---|---|
+| Who starts the service | usually the server; a remote one is started by someone else | the edge, always | the service manager |
+| What connects them | a listening socket the server made and the child inherits | the child's standard input and output | a socket file the service manager made |
+| How the peer is known | an address list, for TCP | only the parent holds the other ends | file permissions and peer credentials |
+| Several connections to one process | yes | no: one exchange at a time per child | yes |
+| A service under another user | the server "may" set the user when it starts the process | only if the edge may start processes as that user | yes: that is what the socket file is for |
+| Standard library only, on Windows | no (what was read is Unix only) | yes, by inference; not checked | no |
+
+So FastCGI is a precedent for the edge starting its own services, and for handing the child its channel by
+inheritance instead of by name, which is what removes the need to check a peer. It is not a precedent for using the
+child's pipes: FastCGI closes them and inherits a socket, because it wants many connections. A child over its pipes
+gives one exchange at a time per child, so concurrency means several children. That suits the render peer, where a
+child per worker is natural for Python anyway, and it does not suit a service that must run as another user.

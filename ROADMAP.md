@@ -95,7 +95,17 @@ to accept; the owner answered it separately the same day. K10 stays deferred, as
   counterpart that was read). Recommended: a named pipe whose access list admits only the edge's account, opened in
   the host crate of `mxweb/ROADMAP.md` W11 because it needs the Windows API and therefore `unsafe`; the binding
   hands Python a connected transport, so no Python code opens a socket or a pipe on Windows; loopback TCP with the
-  per-start secret stays for development and refuses to run otherwise. Alternative: accept loopback TCP with the
+  per-start secret stays for development and refuses to run otherwise. A second option, raised 2026-12-28 when the
+  owner asked why a socket is needed at all: the edge starts the render peer and `wsgigate` as child processes and
+  speaks the gateway's frames over each child's standard input and output. That needs only the standard library on
+  both platforms and no peer check, since only the parent holds the other ends; it gives one exchange at a time
+  per child, and it does not put the child under another user. FastCGI was read for comparison
+  (`docs/gateway-protocols.md`, last section): it also has the server start the application and hand it its
+  channel by inheritance, but the channel is a listening socket and what was read is Unix only. Recommended now:
+  child processes over their pipes for the render peer and `wsgigate` on every platform, the Unix socket for
+  services that run as another user, and the named pipe only if such a service is ever wanted on Windows. Not
+  checked: how Python reads and writes binary data on standard input and output on Windows, and how the binding
+  wraps those handles. Alternative: accept loopback TCP with the
   secret in production on Windows, which needs no host crate and gives up requirement 10 there, since any local
   process can connect and only the secret stands between it and the service. Either way the binding's wheels are
   built for Windows as well as Linux, and a Linux-only release is no longer a complete one.
