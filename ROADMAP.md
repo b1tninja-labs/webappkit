@@ -8,7 +8,7 @@ Plan only, written 2026-12-25. Tier 3, Wave 5 since 2026-12-27, with a public Gi
 `b1tninja-labs/webappkit`, created that day (K8). No `Cargo.toml`, no `projecthub`
 registry entry, no issue or board item: each needs the owner's word. `mxweb/ROADMAP.md` W13 settled that this is its
 own project. K1, K2 and K9 (added that day) were settled on 2026-12-26, and K3 to K7 on 2026-12-27. K8 was settled later that day
-and K10 is deferred.
+and K10 is deferred. K11 (the Windows transport) was opened on 2026-12-28.
 
 ## Owner decisions
 
@@ -87,6 +87,19 @@ to accept; the owner answered it separately the same day. K10 stays deferred, as
   codec exists once. `PLAN.md` M7 and rows `py.binding`, `tmpl.*`. This makes Python, Jinja2 and MarkupSafe run-time
   dependencies of an application that renders pages this way.
 
+- **K11, Windows. Windows is a target: settled 2026-12-28** by the owner's "Windows too", for the gateway and the render
+  peer. What that leaves open is the local transport there. Known: Rust's standard library has neither named pipes
+  nor Unix sockets on Windows (`mxweb/docs/architecture.md`), and Python does not document `AF_UNIX` on Windows
+  *(web, `docs/notes/python.md`)*. Not read: Windows' own documentation of named-pipe security, of Unix sockets on
+  Windows, and of how a process is confined there (the systemd options in `docs/notes/systemd.md` have no
+  counterpart that was read). Recommended: a named pipe whose access list admits only the edge's account, opened in
+  the host crate of `mxweb/ROADMAP.md` W11 because it needs the Windows API and therefore `unsafe`; the binding
+  hands Python a connected transport, so no Python code opens a socket or a pipe on Windows; loopback TCP with the
+  per-start secret stays for development and refuses to run otherwise. Alternative: accept loopback TCP with the
+  secret in production on Windows, which needs no host crate and gives up requirement 10 there, since any local
+  process can connect and only the secret stands between it and the service. Either way the binding's wheels are
+  built for Windows as well as Linux, and a Linux-only release is no longer a complete one.
+
 - **K10, a Jinja2-compatible engine in Rust.** Deferred by the owner on 2026-12-26: "Decide after M7". Not to be
   started or designed before then. It would sit behind the same `render` call and let an
   application drop Python. Compatibility would be measured, not claimed: one Python test process renders a corpus
@@ -104,8 +117,7 @@ to accept; the owner answered it separately the same day. K10 stays deferred, as
   nonces, HTML escaping, systemd's socket and sandboxing options, and the Jinja2, PyO3 and maturin documentation.
   The list that follows was written before that and is kept for what it still owes.
 - New points those readings raise, each for the owner or for a later reading: whether the render peer refuses a
-  template containing `{% autoescape false %}` or `|safe` (K9); whether Windows is a target, since Python does
-  not document `AF_UNIX` there; whether a compiled MarkupSafe is acceptable in the render peer, since no pure-Python
+  template containing `{% autoescape false %}` or `|safe` (K9); whether a compiled MarkupSafe is acceptable in the render peer, since no pure-Python
   wheel is published; and how a service finds the socket systemd passes it, which no collection documents.
 - `wsgigate` asks that the gateway's head frame carry the client address, the server port, the protocol version
   and the decoded length of the content (`../wsgigate/ROADMAP.md`); that belongs to row `gw.frame`.
