@@ -8,7 +8,7 @@ Plan only, written 2026-12-25. Tier 3, Wave 5 since 2026-12-27, with a public Gi
 `b1tninja-labs/webappkit`, created that day (K8). No `Cargo.toml`, no `projecthub`
 registry entry, no issue or board item: each needs the owner's word. `mxweb/ROADMAP.md` W13 settled that this is its
 own project. K1, K2 and K9 (added that day) were settled on 2026-12-26, and K3 to K7 on 2026-12-27. K8 was settled later that day
-and K10 is deferred. K11 (the Windows transport) was opened on 2026-12-28.
+and K10 is deferred. K11 (Windows and the local transport) was opened and settled on 2026-12-28.
 
 ## Owner decisions
 
@@ -87,8 +87,16 @@ to accept; the owner answered it separately the same day. K10 stays deferred, as
   codec exists once. `PLAN.md` M7 and rows `py.binding`, `tmpl.*`. This makes Python, Jinja2 and MarkupSafe run-time
   dependencies of an application that renders pages this way.
 
-- **K11, Windows. Windows is a target: settled 2026-12-28** by the owner's "Windows too", for the gateway and the render
-  peer. What that leaves open is the local transport there. Known: Rust's standard library has neither named pipes
+- **K11, Windows and the local transport. Settled 2026-12-28.** Windows is a target (the owner's "Windows too"), and the
+  transport for the render peer and `wsgigate` is a child process over its own pipes on every platform (the
+  owner's "Yes, child processes"); the Unix socket stays for services that run as another user. `PLAN.md`, "Two
+  transports", and row `gw.child`. Three consequences: concurrency is a number of children, so `wsgigate`'s P7 (a
+  pool of threads in one process) no longer describes the default and comes back to the owner; a child must keep
+  its standard output for frames, so the Python end redirects anything an application prints; and the per-start
+  secret is not needed on this transport. Not checked, and to be read before row `gw.child`: how Python reads
+  and writes binary data on standard input and output on Windows, how the binding wraps those handles, and how a
+  child is confined on Windows. What follows is the reasoning as it stood before the decision.
+  What that left open was the local transport there. Known: Rust's standard library has neither named pipes
   nor Unix sockets on Windows (`mxweb/docs/architecture.md`), and Python does not document `AF_UNIX` on Windows
   *(web, `docs/notes/python.md`)*. Not read: Windows' own documentation of named-pipe security, of Unix sockets on
   Windows, and of how a process is confined there (the systemd options in `docs/notes/systemd.md` have no

@@ -111,9 +111,15 @@ context is its own frame, built only by the edge. Owner decision K2.
   named pipes nor Unix sockets on Windows (`mxweb/docs/architecture.md`), so development on Windows is loopback TCP
   with a per-start secret in the first frame. Production was Linux only until 2026-12-28, when the owner made Windows
   a target too (`ROADMAP.md`, K11). Loopback TCP with a secret does not meet requirement 10, because the operating
-  system checks nothing about the peer; a Windows deployment waits for a local transport with access control, which
-  needs the host crate. The transport is therefore an interface with one implementation per platform, and the
-  frames above it do not change.
+  system checks nothing about the peer. The transport is an interface, and the frames above it do not change.
+- **Two transports (K11, settled 2026-12-28).** For the render peer and `wsgigate`, on every platform, the edge starts
+  the service as a child process and speaks the frames over the child's standard input and output. Only the
+  parent holds the other ends, so there is no peer to check and no address to refuse, and it needs nothing beyond
+  the standard library. One child handles one exchange at a time, so the pool is a pool of children: the edge
+  starts them, bounds their number, restarts one that exits, and ends one that outlives its deadline. A child runs
+  as the edge's user, which is enough for a process that holds no secret and needs no network. For a service that
+  must run as another user (`mxweb`'s mailbox processes) the transport stays the Unix socket, started by the
+  service manager. Such a service on Windows is not planned; it would need a named pipe in the host crate.
 - One exchange at a time per connection; a bounded pool for concurrency.
 - Which socket a request goes to is the application's choice, made from the route and the `Context` (for `mxweb`,
   the mailbox process of the session's account). The kit supplies the trait and the pool, not the policy.
@@ -206,8 +212,8 @@ Carried from `mxweb/docs/threat-model.md` (numbers in brackets are its requireme
 8. **Nothing secret in a log line** [9]. `Debug` for `Request`, `Response`, `Context`, cookies and tokens prints
    lengths and names, never values, as `httpkit`'s own types do. Error responses do not echo input.
 9. **Structural: only the manifest is served** [19]. No request reaches the file system.
-10. **The gateway's peer is checked by the operating system** [18]: socket permissions on Unix; on Windows, the
-    access control of whatever local transport K11 settles; never a routable address. A frame the service end does not understand closes the connection.
+10. **The gateway's peer is checked by the operating system** [18]: for a child process, by being the only holder of
+    its pipes; for a Unix socket, by its permissions; never a routable address. A frame the service end does not understand closes the connection.
 11. **No ambient account.** The session interface returns an account for a cookie; the kit passes it on. It has no
     "current user" outside the `Context` of one request.
 
@@ -247,7 +253,7 @@ Asks for the owning projects' own sessions; nothing there is edited from here.
 | Secure random octets for tokens and session identifiers | `rngkit` (a plan directory) behind `cryptokit`'s `Random` trait | the application supplies the source |
 | SHA-256 and SHA-384 | `cryptokit` | none: required for M4 |
 | A Brotli or gzip decoder, to check variants at load | none exists | K4 |
-| Peer credentials on a Unix socket; local sockets on Windows | the host crate of `mxweb/ROADMAP.md` W11 | file permissions on Unix; loopback TCP with a secret on Windows, for development only. Windows is a target since 2026-12-28 (K11), so this ask now blocks a Windows deployment, not only a convenience |
+| Peer credentials on a Unix socket; local sockets on Windows | the host crate of `mxweb/ROADMAP.md` W11 | file permissions on Unix; loopback TCP with a secret on Windows, for development only. Since K11 the render peer and `wsgigate` need neither on any platform; this ask matters only for a service under another user on Windows, which is not planned |
 
 ## Obligations
 
@@ -277,7 +283,8 @@ Asks for the owning projects' own sessions; nothing there is edited from here.
 | `gw.hello` | docs/gateway-protocols.md | [ ] | core gateway codec | to be written: a version or secret that does not match closes before any request is read | 3 |
 | `gw.stream` | this document | [ ] | `-std` gateway | to be written: content streams both ways in bounded memory; a response without `End` is a failure, never a short response | 3 |
 | `gw.deadline` | requirement 6 | [ ] | `-std` gateway | to be written: a service that does not answer by the deadline costs the edge one 504 and one closed connection | 3 |
-| `gw.peer` | threat-model.md 18; requirement 10 | [ ] | `-std` gateway | to be written: the server end refuses a routable listen address; on Unix the socket's mode admits only the edge's user; on Windows the transport K11 settles admits only the edge's account, and the loopback transport refuses to start outside a development setting | 3 |
+| `gw.peer` | threat-model.md 18; requirement 10 | [ ] | `-std` gateway | to be written: the server end refuses a routable listen address; on Unix the socket's mode admits only the edge's user; the loopback transport refuses to start outside a development setting | 3 |
+| `gw.child` | K11; requirement 10 | [ ] | `-std` gateway | to be written: on Windows and on Linux the edge starts a child, exchanges a request over its standard input and output, restarts one that exits, ends one that passes its deadline, and never runs more than the bound; a child that writes anything but a frame to standard output is ended and the exchange fails | 3 |
 | `gw.isolation` | threat-model.md 2, 17 | [ ] | example | to be written: the edge's user cannot open the file the service serves, tested at the operating system | 3 |
 | `gw.hostile` | this document | [ ] | core gateway codec | to be written: truncated and mutated frames give an error and a closed connection, never a panic or an allocation sized from the peer | 6 |
 | `static.manifest` | this document; K3 | [ ] | core bundle, `-cli` | to be written: the manifest format is written down; `bundle` output for the fixture is stable | 4 |
