@@ -12,6 +12,11 @@ and K10 is deferred. K11 (Windows and the local transport) was opened and settle
 
 ## Owner decisions
 
+**Under review since 2026-12-28.** The owner did not like the design K11 records and asked for more research. Until the
+owner chooses among the designs in [docs/python-hosting.md](docs/python-hosting.md), treat as unsettled: the
+render peer of K9 (not Jinja2 itself, which stands), all of K11 except that Windows is a target, and rows
+`gw.child`, `py.binding` and `tmpl.*` of `PLAN.md`. Nothing below was rewritten.
+
 K1, K2 and K9 were settled one at a time. On 2026-12-27 the owner said "go with your recommendations for the rest",
 which settles K3 to K7 as each was recommended below, and the points left open within K9. K8 had no recommendation
 to accept; the owner answered it separately the same day. K10 stays deferred, as the owner said the day before.
