@@ -66,13 +66,12 @@ rows below still say `-std` and `-cli` in their "Where" column, and those now re
 | core modules | always | `Request`, `Response`, `Context`, `Handler`, router, access, guards, cookies, session interface, JSON and event-stream helpers, bundle manifest and selection, gateway codec | none: bytes and values in, bytes and decisions out |
 | driver and gateway ends | `std` | the driver; gateway client and server over `UnixStream` and, for development on Windows, loopback TCP | sockets, threads, clock |
 | command line | `cli` | `bundle` (write and check a manifest), `serve` (serve a bundle, for milestones and demos) | files |
-| templates (K9, settled 2026-12-26) | `template` | `render(name, data)`: sends a template name and a JSON value tree to the render peer (Python, real Jinja2) over the gateway and returns the octets; later, optionally, an in-process Jinja2-compatible engine behind the same call (K10) | through the gateway client |
-| Python binding | a separate crate, `py/`, as `isotpkit` has | the gateway codec and server end for Python, built with PyO3 and maturin as an `abi3` wheel; the only place PyO3's `unsafe` lives | none of its own |
+| Python binding (K12, K13) | a separate crate, `py/`, as `isotpkit` has | chosen parts of the kit for a Python host: the HTTP engine first, then cookies and the session lookup, the guards, the bundle, escaping; built with PyO3 and maturin as an `abi3` wheel; the only place PyO3's `unsafe` lives | none of its own: the engine is sans-I/O, so the Python caller keeps the socket and the clock |
 
 Dependencies of the crate: `httpkit`, `jsoncore`, `cryptokit` (SHA-256 and SHA-384 for the manifest; the `Random`
 trait for tokens), all first-party. Nothing from crates.io. No `unsafe`. The binding crate is the exception the
 portfolio already makes elsewhere: it depends on PyO3 and is built by maturin, and nothing in the kit depends on it.
-Rendering through the render peer adds Python, Jinja2 and MarkupSafe at run time for the applications that use it.
+Since K12 (2026-12-28) Python is a host that imports the binding (`../wsgigate`); the kit never starts or calls Python, and the `template` feature and the render peer planned between 2026-12-26 and 2026-12-28 are withdrawn.
 
 ## The handler contract
 
@@ -112,14 +111,11 @@ context is its own frame, built only by the edge. Owner decision K2.
   with a per-start secret in the first frame. Production was Linux only until 2026-12-28, when the owner made Windows
   a target too (`ROADMAP.md`, K11). Loopback TCP with a secret does not meet requirement 10, because the operating
   system checks nothing about the peer. The transport is an interface, and the frames above it do not change.
-- **Two transports (K11, settled 2026-12-28).** For the render peer and `wsgigate`, on every platform, the edge starts
-  the service as a child process and speaks the frames over the child's standard input and output. Only the
-  parent holds the other ends, so there is no peer to check and no address to refuse, and it needs nothing beyond
-  the standard library. One child handles one exchange at a time, so the pool is a pool of children: the edge
-  starts them, bounds their number, restarts one that exits, and ends one that outlives its deadline. A child runs
-  as the edge's user, which is enough for a process that holds no secret and needs no network. For a service that
-  must run as another user (`mxweb`'s mailbox processes) the transport stays the Unix socket, started by the
-  service manager. Such a service on Windows is not planned; it would need a named pipe in the host crate.
+- **One transport.** K11 (2026-12-28) added a second, a child process over its pipes, for Python workers; K12 withdrew
+  it the same day, because Python is now a host that imports the kit and is never behind the gateway. The gateway
+  joins Rust processes that run under different users, over a Unix socket made by the service manager. Windows is a
+  target for the kit's driver and for the binding; a confined service under another user on Windows is not planned
+  and would need a named pipe in the host crate.
 - One exchange at a time per connection; a bounded pool for concurrency.
 - Which socket a request goes to is the application's choice, made from the route and the `Context` (for `mxweb`,
   the mailbox process of the session's account). The kit supplies the trait and the pool, not the policy.
@@ -212,8 +208,8 @@ Carried from `mxweb/docs/threat-model.md` (numbers in brackets are its requireme
 8. **Nothing secret in a log line** [9]. `Debug` for `Request`, `Response`, `Context`, cookies and tokens prints
    lengths and names, never values, as `httpkit`'s own types do. Error responses do not echo input.
 9. **Structural: only the manifest is served** [19]. No request reaches the file system.
-10. **The gateway's peer is checked by the operating system** [18]: for a child process, by being the only holder of
-    its pipes; for a Unix socket, by its permissions; never a routable address. A frame the service end does not understand closes the connection.
+10. **The gateway's peer is checked by the operating system** [18]: by the Unix socket's permissions; never a routable
+    address. A frame the service end does not understand closes the connection.
 11. **No ambient account.** The session interface returns an account for a cookie; the kit passes it on. It has no
     "current user" outside the `Context` of one request.
 
@@ -253,7 +249,7 @@ Asks for the owning projects' own sessions; nothing there is edited from here.
 | Secure random octets for tokens and session identifiers | `rngkit` (a plan directory) behind `cryptokit`'s `Random` trait | the application supplies the source |
 | SHA-256 and SHA-384 | `cryptokit` | none: required for M4 |
 | A Brotli or gzip decoder, to check variants at load | none exists | K4 |
-| Peer credentials on a Unix socket; local sockets on Windows | the host crate of `mxweb/ROADMAP.md` W11 | file permissions on Unix; loopback TCP with a secret on Windows, for development only. Since K11 the render peer and `wsgigate` need neither on any platform; this ask matters only for a service under another user on Windows, which is not planned |
+| Peer credentials on a Unix socket; local sockets on Windows | the host crate of `mxweb/ROADMAP.md` W11 | file permissions on Unix; loopback TCP with a secret on Windows, for development only. Since K12 Python is never behind the gateway; this ask matters only for a service under another user on Windows, which is not planned |
 
 ## Obligations
 
@@ -284,7 +280,6 @@ Asks for the owning projects' own sessions; nothing there is edited from here.
 | `gw.stream` | this document | [ ] | `-std` gateway | to be written: content streams both ways in bounded memory; a response without `End` is a failure, never a short response | 3 |
 | `gw.deadline` | requirement 6 | [ ] | `-std` gateway | to be written: a service that does not answer by the deadline costs the edge one 504 and one closed connection | 3 |
 | `gw.peer` | threat-model.md 18; requirement 10 | [ ] | `-std` gateway | to be written: the server end refuses a routable listen address; on Unix the socket's mode admits only the edge's user; the loopback transport refuses to start outside a development setting | 3 |
-| `gw.child` | K11; requirement 10 | [ ] | `-std` gateway | to be written: on Windows and on Linux the edge starts a child, exchanges a request over its standard input and output, restarts one that exits, ends one that passes its deadline, and never runs more than the bound; a child that writes anything but a frame to standard output is ended and the exchange fails | 3 |
 | `gw.isolation` | threat-model.md 2, 17 | [ ] | example | to be written: the edge's user cannot open the file the service serves, tested at the operating system | 3 |
 | `gw.hostile` | this document | [ ] | core gateway codec | to be written: truncated and mutated frames give an error and a closed connection, never a panic or an allocation sized from the peer | 6 |
 | `static.manifest` | this document; K3 | [ ] | core bundle, `-cli` | to be written: the manifest format is written down; `bundle` output for the fixture is stable | 4 |
@@ -302,16 +297,10 @@ Asks for the owning projects' own sessions; nothing there is edited from here.
 | `redact.debug` | threat-model.md 9; requirement 8 | [ ] | core | to be written: a sweep over every public type's `Debug` output finds no cookie, token or content | 6 |
 | `err.no-echo` | requirement 8 | [ ] | core | to be written: no error response contains octets from the request | 2 |
 | `html.writer` | HTML Living Standard 13.3 ("escaping a string"), "Unquoted attribute value syntax" | [ ] | core | to be written: text and quoted attribute values come out escaped per the standard's steps; the writer has no way to emit an unquoted attribute or raw markup from a `str` | 2 |
-| `py.binding` | `isotpkit`'s `py/` layout; K9 | [ ] | `py/` | to be written: the wheel builds as `abi3`; the kit's crate still forbids `unsafe`; the Python end passes the same gateway vectors as the Rust end because it is the same code | 7 |
-| `tmpl.iface` | `docs/templates.md`, "What was decided" | [ ] | `template` | to be written: a handler calls `render(name, data)` and does not know which engine answers | 7 |
-| `tmpl.jinja` | Jinja2's documentation *(web)* | [ ] | render peer | to be written: a template using macros, inheritance, include, filters and whitespace control renders exactly as Jinja2 renders it, because Jinja2 renders it; the versions of Jinja2 and MarkupSafe are pinned | 7 |
-| `tmpl.autoescape` | Jinja2 API page *(web)* | [ ] | render peer | to be written: the environment is made with autoescaping on for every template; a hostile value in text and in a quoted attribute arrives escaped | 7 |
-| `tmpl.strict` | Jinja2 API page, to be read | [ ] | render peer | to be written: an undefined name fails the render; it is not an empty string | 7 |
-| `tmpl.static` | PortSwigger and OWASP on template injection *(web)* | [ ] | render peer | to be written: templates load only from the program's directory; no code path gives request data to `from_string`; data arrives as JSON and no program object reaches a template | 7 |
-| `tmpl.confine` | threat-model.md, confinement | [ ] | render peer | to be written: the render peer has no network and no secret, reads templates read-only, and is sent only the data to show, never the context's session | 7 |
-| `tmpl.limits` | requirement 6 | [ ] | `template` | to be written: a render that does not answer by the deadline, or answers over the size limit, costs one error page | 7 |
-| `tmpl.policy` | requirement 5; CSP Level 3 6.1.10, 7.1 | [ ] | `template` | to be written: a rendered response carries the kit's policies; the script nonce is made by the kit and passed in as data | 7 |
-| `tmpl.native` | K10 | [ ] | `template` | to be written: every template of the corpus renders to the same octets through Jinja2 and through the Rust engine, or the difference is listed | 8 |
+| `py.binding` | `isotpkit`'s `py/` layout; K12, K13 | [ ] | `py/` | to be written: the wheel builds as `abi3` for Linux and Windows; the kit's crate still forbids `unsafe`; a Python test feeds the engine the same request vectors the Rust tests use and gets the same events and the same response octets, because it is the same code; every error is one exception type derived from `Exception` | 7 |
+| `py.surface` | K13 | [ ] | `py/` | to be written: each exposed part (engine, cookies and session lookup, guards, bundle, escaping) is reachable from Python and adds no behaviour the Rust API does not have | 7 |
+| `py.policy` | requirement 5; CSP Level 3 6.1.10, 7.1 | [ ] | `py/` | to be written: the binding gives a Python host the kit's default policies and a fresh script nonce of at least 128 bits for each response | 7 |
+| `tmpl.native` | K10 (deferred) | [ ] | not placed | to be written: every template of the corpus renders to the same octets through Jinja2 and through the Rust engine, or the difference is listed | 8 |
 | `host.adapter` | mxweb architecture.md, "One mechanism: the gateway" | [ ] | example | to be written: the M2 example runs unchanged inside another Rust server through an adapter | 6 |
 
 Spec cells carry a section only where it was read and recorded in `docs/sources.md`. No test exists for any row:
@@ -321,12 +310,13 @@ this directory holds no code.
 
 - TLS, HTTP/2, HTTP/3, WebSocket, `Upgrade`.
 - An ORM, form handling, server-side rendering of the browser application.
-- A template language of our own. Templates are Jinja2 templates (K9): rendered by Jinja2 itself, or later by an
-  engine that is tested against it (K10). A subset or a look-alike was proposed and rejected by the owner.
+- A template language of our own, and rendering templates at all. Templates are Jinja2 templates (K9), rendered by
+  Jinja2 in a Python presentation (K12); a Rust engine tested against it is K10, deferred. A subset or a look-alike was proposed and rejected by the owner.
 - Compression at request time.
 - Being a reverse proxy or a general API gateway. The gateway here joins one application's own processes.
 - A session store, a sign-in flow, or an identity provider client: those are `mxweb`'s sign-in process.
 - An async runtime. Threads and blocking sockets under limits (K5).
 - Plugins loaded into a process. Extension is a compiled-in `Handler` or another process behind the gateway.
+- Starting, supervising or calling Python. A Python host imports the kit; `wsgigate` owns the workers.
 - Python. `wsgigate` is another project and speaks the gateway; this kit contains no Python and no interpreter.
 - Running a bundler. The kit reads a build; it does not make one.

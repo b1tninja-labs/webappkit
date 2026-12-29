@@ -8,14 +8,32 @@ Plan only, written 2026-12-25. Tier 3, Wave 5 since 2026-12-27, with a public Gi
 `b1tninja-labs/webappkit`, created that day (K8). No `Cargo.toml`, no `projecthub`
 registry entry, no issue or board item: each needs the owner's word. `mxweb/ROADMAP.md` W13 settled that this is its
 own project. K1, K2 and K9 (added that day) were settled on 2026-12-26, and K3 to K7 on 2026-12-27. K8 was settled later that day
-and K10 is deferred. K11 (Windows and the local transport) was opened and settled on 2026-12-28.
+and K10 is deferred. K11 (Windows and the local transport) was opened and settled on 2026-12-28, and K12 the same day withdrew most of it.
 
 ## Owner decisions
 
-**Under review since 2026-12-28.** The owner did not like the design K11 records and asked for more research. Until the
-owner chooses among the designs in [docs/python-hosting.md](docs/python-hosting.md), treat as unsettled: the
-render peer of K9 (not Jinja2 itself, which stands), all of K11 except that Windows is a target, and rows
-`gw.child`, `py.binding` and `tmpl.*` of `PLAN.md`. Nothing below was rewritten.
+**The design changed on 2026-12-28 (K12).** Python is a host that imports this kit, not a process behind its edge. K12
+withdraws the render peer of K9, the child-process transport of K11 and what `wsgigate` was. K9's choice of Jinja2
+stands, and so does Windows as a target. K13 is open.
+
+- **K12, how Python and this kit meet. Settled 2026-12-28: the kit is a library that Python imports.** The owner did not
+  like a Rust edge with Python children behind it, asked for research into several Python instances and into
+  forking ([docs/python-hosting.md](docs/python-hosting.md)), and chose the first design there: a project's
+  application is its Rust core, its presentation is a Python WSGI application, and the presentation is run by
+  `wsgigate`, a prefork server whose workers import this kit through the binding. The owner's words: it "provides
+  good separation of 'application' and 'presentation' like a private / public interface". For this kit that means:
+  the binding (`py/`) exposes chosen parts of the kit, not the gateway codec; there is no `render` call, no
+  `template` feature and no render peer; rows `gw.child` and `tmpl.*` are withdrawn and `py.binding` is rewritten
+  (`PLAN.md`). The Rust driver, `Handler`, router and gateway stay as they were, for programs written in Rust and
+  for joining Rust processes that run under different users. What it gives up is said in `wsgigate/PLAN.md`,
+  "Security requirements": no boundary enforced by the operating system between the parser and the page code.
+
+- **K13, what the binding exposes first. Open.** The owner said "the specific rust things we wanted to expose" and
+  has not listed them. Recommended, in this order: the HTTP engine (`httpkit::conn`, which is sans-I/O, so Python
+  keeps the socket and nothing blocks inside Rust); cookie parsing and the session lookup; the guards; the bundle
+  manifest and file selection; HTML escaping. Not recommended for the first version: the router and `Handler`,
+  which a WSGI application replaces, and the gateway codec, which Python needs only if a presentation must reach
+  a Rust core in another process.
 
 K1, K2 and K9 were settled one at a time. On 2026-12-27 the owner said "go with your recommendations for the rest",
 which settles K3 to K7 as each was recommended below, and the points left open within K9. K8 had no recommendation
@@ -83,7 +101,7 @@ to accept; the owner answered it separately the same day. K10 stays deferred, as
   Sequencing is not a start: no crate is scaffolded until the owner says to begin, and the name is not registered
   on crates.io.
 
-- **K9, templates. Settled 2026-12-26: Jinja2, not a look-alike.** The owner first accepted a small first-party
+- **K9, templates. Settled 2026-12-26: Jinja2, not a look-alike. The render peer described here was withdrawn by K12 on 2026-12-28: a presentation is Python and calls Jinja2 itself.** The owner first accepted a small first-party
   engine with Jinja2's surface and then rejected it the same day, asking for Jinja2 compatibility or
   Jinja2 itself, and adding "remember we have the ability to make python bindings as well". So
   ([docs/templates.md](docs/templates.md), "What was decided"): a Rust handler calls `render(name, data)`, and a
@@ -92,7 +110,7 @@ to accept; the owner answered it separately the same day. K10 stays deferred, as
   codec exists once. `PLAN.md` M7 and rows `py.binding`, `tmpl.*`. This makes Python, Jinja2 and MarkupSafe run-time
   dependencies of an application that renders pages this way.
 
-- **K11, Windows and the local transport. Settled 2026-12-28.** Windows is a target (the owner's "Windows too"), and the
+- **K11, Windows and the local transport. Windows stands; the transport was withdrawn by K12 on 2026-12-28.** As written earlier that day: Windows is a target (the owner's "Windows too"), and the
   transport for the render peer and `wsgigate` is a child process over its own pipes on every platform (the
   owner's "Yes, child processes"); the Unix socket stays for services that run as another user. `PLAN.md`, "Two
   transports", and row `gw.child`. Three consequences: concurrency is a number of children, so `wsgigate`'s P7 (a
@@ -123,7 +141,7 @@ to accept; the owner answered it separately the same day. K10 stays deferred, as
   process can connect and only the secret stands between it and the service. Either way the binding's wheels are
   built for Windows as well as Linux, and a Linux-only release is no longer a complete one.
 
-- **K10, a Jinja2-compatible engine in Rust.** Deferred by the owner on 2026-12-26: "Decide after M7". Not to be
+- **K10, a Jinja2-compatible engine in Rust.** Deferred by the owner on 2026-12-26: "Decide after M7". Since K12 (2026-12-28) M7 is the binding, and the only use left for such an engine is a Rust program that wants Jinja2 pages without Python. Not to be
   started or designed before then. It would sit behind the same `render` call and let an
   application drop Python. Compatibility would be measured, not claimed: one Python test process renders a corpus
   through Jinja2 and through the Rust engine by way of the binding and compares octets. The question comes back after
