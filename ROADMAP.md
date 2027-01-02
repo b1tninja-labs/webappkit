@@ -33,7 +33,11 @@ stands, and so does Windows as a target. K13 is open.
   keeps the socket and nothing blocks inside Rust); cookie parsing and the session lookup; the guards; the bundle
   manifest and file selection; HTML escaping. Not recommended for the first version: the router and `Handler`,
   which a WSGI application replaces, and the gateway codec, which Python needs only if a presentation must reach
-  a Rust core in another process.
+  a Rust core in another process. A consumer for that case was named on 2027-01-01: `mxweb/ROADMAP.md` W20 (open,
+  in that project's own session) asks how K12 meets `mxweb`'s architecture of an edge that holds nothing in front
+  of confined Rust processes, and the choice recommended there makes the edge a Python presentation that reaches
+  those processes over the gateway. If the owner takes it, the gateway's client end joins the first version of the
+  binding.
 
 K1, K2 and K9 were settled one at a time. On 2026-12-27 the owner said "go with your recommendations for the rest",
 which settles K3 to K7 as each was recommended below, and the points left open within K9. K8 had no recommendation
